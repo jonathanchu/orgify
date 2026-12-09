@@ -48,16 +48,20 @@
 
 (defcustom orgify-rules
   '(orgify-fenced-code
-    orgify-headings)
+    orgify-headings
+    orgify-inline-code)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
   :type '(repeat function))
 
 (defun orgify--protected-p ()
-  "Return non-nil if point is inside a block whose text is literal."
-  (memq (org-element-type (org-element-at-point))
-        '(src-block example-block export-block fixed-width)))
+  "Return non-nil if point is inside text that is literal.
+That is a source, example, or export block, or inline code."
+  (or (memq (org-element-type (org-element-at-point))
+            '(src-block example-block export-block fixed-width))
+      (memq (org-element-type (org-element-context))
+            '(code verbatim inline-src-block))))
 
 (defun orgify--replace-all (regexp replacement)
   "Replace each unprotected match of REGEXP with REPLACEMENT.
@@ -99,6 +103,16 @@ required, so #tags and #+keywords are left alone.  Note that a single
    (lambda ()
      (concat (make-string (length (match-string 1)) ?*)
              " " (match-string 2)))))
+
+(defun orgify-inline-code ()
+  "Convert Markdown inline code to Org code.
+\"`x`\" becomes \"~x~\", or \"=x=\" when the code contains a tilde."
+  (orgify--replace-all
+   "`\\([^`\n]+\\)`"
+   (lambda ()
+     (let* ((code (match-string 1))
+            (marker (if (string-search "~" code) "=" "~")))
+       (concat marker code marker)))))
 
 ;;;; Commands
 

@@ -51,4 +51,12 @@
   (should (equal (orgify-test--convert "```sh\n# comment\n```\n")
                  "#+begin_src sh\n# comment\n#+end_src\n")))
 
+(ert-deftest orgify-inline-code ()
+  (should (equal (orgify-test--convert "run `make test` now\n")
+                 "run ~make test~ now\n")))
+
+(ert-deftest orgify-inline-code-with-tilde ()
+  (should (equal (orgify-test--convert "see `~/notes`\n")
+                 "see =~/notes=\n")))
+
 ;;; orgify-test.el ends here
