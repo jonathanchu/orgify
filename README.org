@@ -24,7 +24,27 @@ Run =M-x orgify= in an Org buffer. With an active region it converts the
 region, otherwise the whole buffer. The whole conversion undoes in one
 step.
 
-Text inside source, example, and export blocks is never touched.
+Text inside source, example, and export blocks, and inside inline code,
+is never touched.
+
+* Rules
+
+Rules run in the order listed in =orgify-rules=:
+
+| Rule                 | Before          | After                   |
+|----------------------+-----------------+-------------------------|
+| =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
+| =orgify-headings=    | =## Title=      | =** Title=              |
+| =orgify-inline-code= | =`code`=        | =~code~=                |
+| =orgify-bold=        | =**bold**=      | =*bold*=                |
+| =orgify-links=       | =[text](url)=   | =[[url][text]]=         |
+
+To drop a rule, remove it from =orgify-rules=. To add one, write a
+function of no arguments that edits the (narrowed) buffer and push it
+onto the list.
+
+A line that starts with =#= and a space is an Org comment, but Markdown
+readers mean it as a heading, so =orgify-headings= converts it.
 
 * Running tests
 
