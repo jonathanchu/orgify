@@ -47,7 +47,8 @@
   :prefix "orgify-")
 
 (defcustom orgify-rules
-  '(orgify-fenced-code)
+  '(orgify-fenced-code
+    orgify-headings)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
@@ -87,6 +88,17 @@ an example block."
        (if (string-empty-p lang)
            (concat "#+begin_example\n" body "#+end_example")
          (concat "#+begin_src " lang "\n" body "#+end_src"))))))
+
+(defun orgify-headings ()
+  "Convert Markdown ATX headings to Org headings.
+\"## Title\" becomes \"** Title\".  The space after the hashes is
+required, so #tags and #+keywords are left alone.  Note that a single
+\"# \" line is an Org comment; this rule treats it as a heading."
+  (orgify--replace-all
+   "^\\(#\\{1,6\\}\\)[ \t]+\\(.*?\\)[ \t]*#*[ \t]*$"
+   (lambda ()
+     (concat (make-string (length (match-string 1)) ?*)
+             " " (match-string 2)))))
 
 ;;;; Commands
 

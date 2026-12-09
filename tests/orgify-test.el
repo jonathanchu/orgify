@@ -36,4 +36,19 @@
   (should (equal (orgify-test--convert "```sh\n* not a heading\n```\n")
                  "#+begin_src sh\n,* not a heading\n#+end_src\n")))
 
+(ert-deftest orgify-headings-by-level ()
+  (should (equal (orgify-test--convert "# One\n## Two\n### Three\n")
+                 "* One\n** Two\n*** Three\n")))
+
+(ert-deftest orgify-headings-drop-closing-hashes ()
+  (should (equal (orgify-test--convert "## Title ##\n") "** Title\n")))
+
+(ert-deftest orgify-headings-leave-tags-and-keywords ()
+  (let ((text "#+title: Note\n#tag\n"))
+    (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-headings-skip-code ()
+  (should (equal (orgify-test--convert "```sh\n# comment\n```\n")
+                 "#+begin_src sh\n# comment\n#+end_src\n")))
+
 ;;; orgify-test.el ends here
