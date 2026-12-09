@@ -63,9 +63,10 @@ REPLACEMENT is a string for `replace-match' or a function of no
 arguments returning one, called with the match data set."
   (goto-char (point-min))
   (while (re-search-forward regexp nil t)
-    (unless (save-excursion
-              (goto-char (match-beginning 0))
-              (orgify--protected-p))
+    (unless (save-match-data
+              (save-excursion
+                (goto-char (match-beginning 0))
+                (orgify--protected-p)))
       (replace-match (if (functionp replacement)
                          (funcall replacement)
                        replacement)
