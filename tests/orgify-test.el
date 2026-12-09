@@ -59,4 +59,15 @@
   (should (equal (orgify-test--convert "see `~/notes`\n")
                  "see =~/notes=\n")))
 
+(ert-deftest orgify-bold ()
+  (should (equal (orgify-test--convert "this is **very** important\n")
+                 "this is *very* important\n")))
+
+(ert-deftest orgify-bold-leaves-headings ()
+  (let ((text "** Heading\n*** Deeper **\n"))
+    (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-bold-skips-inline-code ()
+  (should (equal (orgify-test--convert "`a**b**c`\n") "~a**b**c~\n")))
+
 ;;; orgify-test.el ends here

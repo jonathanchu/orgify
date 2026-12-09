@@ -49,7 +49,8 @@
 (defcustom orgify-rules
   '(orgify-fenced-code
     orgify-headings
-    orgify-inline-code)
+    orgify-inline-code
+    orgify-bold)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
@@ -113,6 +114,14 @@ required, so #tags and #+keywords are left alone.  Note that a single
      (let* ((code (match-string 1))
             (marker (if (string-search "~" code) "=" "~")))
        (concat marker code marker)))))
+
+(defun orgify-bold ()
+  "Convert Markdown bold to Org bold.
+\"**x**\" becomes \"*x*\".  Single-asterisk Markdown italics are left
+alone, since they are already valid Org bold."
+  (orgify--replace-all
+   "\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*"
+   "*\\1*"))
 
 ;;;; Commands
 
