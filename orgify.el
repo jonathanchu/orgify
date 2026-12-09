@@ -50,7 +50,8 @@
   '(orgify-fenced-code
     orgify-headings
     orgify-inline-code
-    orgify-bold)
+    orgify-bold
+    orgify-links)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
@@ -122,6 +123,19 @@ alone, since they are already valid Org bold."
   (orgify--replace-all
    "\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*"
    "*\\1*"))
+
+(defun orgify-links ()
+  "Convert Markdown links and images to Org links.
+\"[text](url)\" becomes \"[[url][text]]\" and \"![alt](url)\" becomes
+\"[[url]]\", so Org displays the image inline."
+  (orgify--replace-all
+   "\\(!\\)?\\[\\([^]\n]*\\)\\](\\([^)[:space:]]+\\))"
+   (lambda ()
+     (let ((text (match-string 2))
+           (url (match-string 3)))
+       (if (or (match-string 1) (string-empty-p text))
+           (format "[[%s]]" url)
+         (format "[[%s][%s]]" url text))))))
 
 ;;;; Commands
 

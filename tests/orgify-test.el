@@ -70,4 +70,16 @@
 (ert-deftest orgify-bold-skips-inline-code ()
   (should (equal (orgify-test--convert "`a**b**c`\n") "~a**b**c~\n")))
 
+(ert-deftest orgify-links ()
+  (should (equal (orgify-test--convert "see [the docs](https://orgmode.org)\n")
+                 "see [[https://orgmode.org][the docs]]\n")))
+
+(ert-deftest orgify-links-images ()
+  (should (equal (orgify-test--convert "![diagram](img/flow.png)\n")
+                 "[[img/flow.png]]\n")))
+
+(ert-deftest orgify-links-leave-org-links ()
+  (let ((text "[[https://orgmode.org][Org]] and [[wiki note]]\n"))
+    (should (equal (orgify-test--convert text) text))))
+
 ;;; orgify-test.el ends here
