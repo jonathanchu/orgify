@@ -1,0 +1,33 @@
+#+title: orgify.el
+#+author: Jonathan Chu
+
+Turn loosely typed notes into proper Org.
+
+When you type notes quickly, Markdown habits creep in: =# Heading=,
+=**bold**=, =[link](url)=. Orgify rewrites them as Org.
+
+* Requirements
+
+- Emacs 29.1+
+
+* Installation
+
+#+begin_src emacs-lisp
+(use-package orgify
+  :load-path "~/path/to/orgify"
+  :commands orgify)
+#+end_src
+
+* Usage
+
+Run =M-x orgify= in an Org buffer. With an active region it converts the
+region, otherwise the whole buffer. The whole conversion undoes in one
+step.
+
+Text inside source, example, and export blocks is never touched.
+
+* Running tests
+
+#+begin_src sh
+emacs --batch -Q -L . -l tests/run-tests.el
+#+end_src
