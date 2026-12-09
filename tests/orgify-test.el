@@ -24,4 +24,16 @@
     (text-mode)
     (should-error (orgify (point-min) (point-max)) :type 'user-error)))
 
+(ert-deftest orgify-fenced-code-with-language ()
+  (should (equal (orgify-test--convert "```python\nprint(1)\n```\n")
+                 "#+begin_src python\nprint(1)\n#+end_src\n")))
+
+(ert-deftest orgify-fenced-code-without-language ()
+  (should (equal (orgify-test--convert "```\nplain\n```\n")
+                 "#+begin_example\nplain\n#+end_example\n")))
+
+(ert-deftest orgify-fenced-code-escapes-org-syntax ()
+  (should (equal (orgify-test--convert "```sh\n* not a heading\n```\n")
+                 "#+begin_src sh\n,* not a heading\n#+end_src\n")))
+
 ;;; orgify-test.el ends here

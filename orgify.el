@@ -46,7 +46,8 @@
   :group 'org
   :prefix "orgify-")
 
-(defcustom orgify-rules nil
+(defcustom orgify-rules
+  '(orgify-fenced-code)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
@@ -71,6 +72,23 @@ arguments returning one, called with the match data set."
                          (funcall replacement)
                        replacement)
                      t))))
+
+;;;; Rules
+
+(defun orgify-fenced-code ()
+  "Convert Markdown fenced code to Org blocks.
+A fence with a language becomes a source block; one without becomes
+an example block."
+  (orgify--replace-all
+   "^```[ \t]*\\([^`\n]*?\\)[ \t]*\n\\(\\(?:.*\n\\)*?\\)```[ \t]*$"
+   (lambda ()
+     (let ((lang (match-string 1))
+           (body (org-escape-code-in-string (match-string 2))))
+       (if (string-empty-p lang)
+           (concat "#+begin_example\n" body "#+end_example")
+         (concat "#+begin_src " lang "\n" body "#+end_src"))))))
+
+;;;; Commands
 
 ;;;###autoload
 (defun orgify (beg end)
