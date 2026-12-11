@@ -9,6 +9,7 @@
 ;;; Code:
 
 (require 'ert)
+(require 'cl-lib)
 (require 'orgify)
 
 (defun orgify-test--convert (text)
@@ -81,5 +82,16 @@
 (ert-deftest orgify-links-leave-org-links ()
   (let ((text "[[https://orgmode.org][Org]] and [[wiki note]]\n"))
     (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-reports-no-changes ()
+  (let ((messages nil))
+    (cl-letf (((symbol-function 'message)
+               (lambda (fmt &rest args)
+                 (push (apply #'format fmt args) messages))))
+      (orgify-test--convert "already plain Org\n- a list item\n")
+      (should (member "Orgify: no changes" messages))
+      (setq messages nil)
+      (orgify-test--convert "## Heading\n")
+      (should-not (member "Orgify: no changes" messages)))))
 
 ;;; orgify-test.el ends here

@@ -153,9 +153,12 @@ Interactively, use the active region or else the whole buffer."
     (save-excursion
       (save-restriction
         (narrow-to-region beg end)
-        (dolist (rule orgify-rules)
-          (goto-char (point-min))
-          (funcall rule))))))
+        (let ((before (buffer-string)))
+          (dolist (rule orgify-rules)
+            (goto-char (point-min))
+            (funcall rule))
+          (when (string= before (buffer-string))
+            (message "Orgify: no changes")))))))
 
 (provide 'orgify)
 
