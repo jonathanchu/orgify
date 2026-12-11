@@ -6,17 +6,49 @@ Turn loosely typed notes into proper Org.
 When you type notes quickly, Markdown habits creep in: =# Heading=,
 =**bold**=, =[link](url)=. Orgify rewrites them as Org.
 
+For notes with no structure at all, =orgify-llm= can ask a language
+model to add headings and lists, and shows you the result before
+anything changes. That part is optional and needs [[https://github.com/karthink/gptel][gptel]].
+
 * Requirements
 
 - Emacs 29.1+
+
+Optional:
+- [[https://github.com/karthink/gptel][gptel]], configured with a model, for =orgify-llm=
 
 * Installation
 
 #+begin_src emacs-lisp
 (use-package orgify
   :load-path "~/path/to/orgify"
-  :commands orgify)
+  :commands (orgify orgify-llm))
 #+end_src
+
+** Optional: gptel for =orgify-llm=
+
+=orgify= works without any other packages. =orgify-llm= sends text to
+whatever backend and model gptel is set to, so install gptel from MELPA
+and point it at a model. For example, with Claude:
+
+#+begin_src emacs-lisp
+(use-package gptel
+  :ensure t
+  :config
+  (setq gptel-model 'claude-sonnet-5-5
+        gptel-backend (gptel-make-anthropic "Claude"
+                        :stream t
+                        :key #'gptel-api-key-from-auth-source)))
+#+end_src
+
+and put your API key in =~/.authinfo.gpg= (or =~/.authinfo=):
+
+#+begin_example
+machine api.anthropic.com login apikey password sk-ant-...
+#+end_example
+
+See the gptel README for other providers, including local models
+through Ollama.
 
 * Usage
 
@@ -26,6 +58,30 @@ step.
 
 Text inside source, example, and export blocks, and inside inline code,
 is never touched.
+
+* Restructuring with a language model
+
+Rules only fix syntax. When a note is plain lines with no structure,
+run =M-x orgify-llm= (on the region, or the whole buffer). It sends the
+text to your gptel model and opens the reply in a =*orgify-llm*=
+preview buffer:
+
+| Key       | Action                                   |
+|-----------+------------------------------------------|
+| =C-c C-c= | Replace the original text with the reply |
+| =C-c C-k= | Discard the reply                        |
+| =C-c C-d= | Diff the reply against the original      |
+
+Nothing changes until you apply. If you edit the original text while
+waiting, applying is refused rather than overwriting your edits. An
+applied reply undoes in one step.
+
+The model is told to keep all of your content and wording and only add
+structure. To change what it is told, customize
+=orgify-llm-system-prompt=.
+
+Note that =orgify-llm= sends the text to the provider gptel is
+configured for.
 
 * Rules
 
