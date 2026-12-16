@@ -47,6 +47,10 @@ and put your API key in =~/.authinfo.gpg= (or =~/.authinfo=):
 machine api.anthropic.com login apikey password sk-ant-...
 #+end_example
 
+If graphical Emacs hangs or fails to decrypt =~/.authinfo.gpg=, GnuPG
+is probably trying to ask for your passphrase in a terminal. Set
+=(setq epg-pinentry-mode 'loopback)= so Emacs asks in the minibuffer.
+
 See the gptel README for other providers, including local models
 through Ollama.
 
