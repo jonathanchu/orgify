@@ -218,8 +218,12 @@ heading, except inside a block or drawer."
 
 (defun orgify-bold ()
   "Convert Markdown bold to Org bold.
-\"**x**\" becomes \"*x*\".  Single-asterisk Markdown italics are left
-alone, since they are already valid Org bold."
+\"**x**\" becomes \"*x*\", and bold italic \"***x***\" becomes
+\"*/x/*\".  Single-asterisk Markdown italics are left alone, since
+they are already valid Org bold."
+  (orgify--replace-all
+   "\\*\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*\\*"
+   "*/\\1/*")
   (orgify--replace-all
    "\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*"
    "*\\1*"))

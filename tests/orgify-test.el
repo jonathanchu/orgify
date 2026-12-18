@@ -140,6 +140,11 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "this is **very** important\n")
                  "this is *very* important\n")))
 
+(ert-deftest orgify-bold-italic ()
+  (let ((once (orgify-test--convert "this is ***really*** important\n")))
+    (should (equal once "this is */really/* important\n"))
+    (should (equal (orgify-test--convert once) once))))
+
 (ert-deftest orgify-bold-leaves-headings ()
   (let ((text "** Heading\n*** Deeper **\n"))
     (should (equal (orgify-test--convert text) text))))
