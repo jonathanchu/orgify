@@ -104,6 +104,10 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "# Use C#\n## F# and C# ##\n")
                  "* Use C#\n** F# and C#\n")))
 
+(ert-deftest orgify-headings-keep-backslashes ()
+  (should (equal (orgify-test--convert "## Use \\n and \\& in C:\\tmp\n")
+                 "** Use \\n and \\& in C:\\tmp\n")))
+
 (ert-deftest orgify-headings-leave-tags-and-keywords ()
   (let ((text "#+title: Note\n#tag\n"))
     (should (equal (orgify-test--convert text) text))))

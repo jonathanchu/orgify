@@ -163,10 +163,11 @@ point where the match begins, returns non-nil.  It defaults to
           ;; a match that starts in protected text can run on into
           ;; text that is not, and hide a real match there.
           (goto-char (1+ (match-beginning 0)))
-        (replace-match (if (functionp replacement)
-                           (funcall replacement)
-                         replacement)
-                       t)))))
+        ;; A function returns the text itself, so insert it literally:
+        ;; a backslash in it is not a reference to the match.
+        (if (functionp replacement)
+            (replace-match (funcall replacement) t t)
+          (replace-match replacement t))))))
 
 ;;;; Rules
 
