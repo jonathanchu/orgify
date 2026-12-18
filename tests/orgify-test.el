@@ -69,6 +69,12 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "```sh\n# comment\n```\n")
                  "#+begin_src sh\n# comment\n#+end_src\n")))
 
+(ert-deftest orgify-headings-leave-blocks-and-drawers-whole ()
+  (dolist (text '("#+begin_quote\n# a comment\n## not a heading\n#+end_quote\n"
+                  "#+begin_center\n## centered\n#+end_center\n"
+                  "* H\n:LOGBOOK:\n# note\n:END:\n"))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-inline-code ()
   (should (equal (orgify-test--convert "run `make test` now\n")
                  "run ~make test~ now\n")))

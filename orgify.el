@@ -140,20 +140,32 @@ an example block."
            (concat "#+begin_example\n" body "#+end_example")
          (concat "#+begin_src " lang "\n" body "#+end_src"))))))
 
+(defconst orgify--containers
+  '(quote-block center-block special-block verse-block dynamic-block
+    drawer footnote-definition plain-list table)
+  "Org elements that a heading cannot be put inside without breaking.")
+
+(defun orgify--heading-forbidden-p ()
+  "Return non-nil if the line at point must not become a heading.
+That is a line in literal text or in a block, drawer, or list, which
+a heading would cut in two."
+  (orgify--inside-p (append orgify--containers
+                            ;; Org reads \"# Title\" as a comment.
+                            (remq 'comment orgify--literal-elements))))
+
 (defun orgify-headings ()
   "Convert Markdown ATX headings to Org headings.
 \"## Title\" becomes \"** Title\".  The space after the hashes is
 required, so #tags and #+keywords are left alone.  Closing hashes are
-dropped, but only after a space: \"# C#\" keeps its title.  Note that a single
-\"# \" line is an Org comment; this rule treats it as a heading."
+dropped, but only after a space: \"# C#\" keeps its title.  Note that
+a single \"# \" line is an Org comment; this rule treats it as a
+heading, except inside a block or drawer."
   (orgify--replace-all
    "^\\(#\\{1,6\\}\\)[ \t]+\\(.*?\\)\\(?:[ \t]+#+\\)?[ \t]*$"
    (lambda ()
      (concat (make-string (length (match-string 1)) ?*)
              " " (match-string 2)))
-   ;; Org reads "# Title" as a comment, so comments are not skipped.
-   (lambda ()
-     (orgify--inside-p (remq 'comment orgify--literal-elements)))))
+   #'orgify--heading-forbidden-p))
 
 (defun orgify-inline-code ()
   "Convert Markdown inline code to Org code.
