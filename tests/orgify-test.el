@@ -57,8 +57,12 @@ and ends where TO ends."
                          "#+begin_example\nx\n#+end_example\n"))))
 
 (ert-deftest orgify-fenced-code-unclosed-is-left-alone ()
-  (let ((text "```sh\nls\n"))
-    (should (equal (orgify-test--convert text) text))))
+  (let ((text "```sh\n# not a heading\necho **x** `y` > z\n"))
+    (should (equal (orgify-test--convert text) text))
+    (should (equal (orgify-test--convert (concat "# One\n" text))
+                   (concat "* One\n" text)))
+    (let ((quoted "> ```sh\n> # not a heading\n> echo **x** `y`\n\n**after**\n"))
+      (should (equal (orgify-test--convert quoted) quoted)))))
 
 (ert-deftest orgify-fenced-code-empty ()
   (should (equal (orgify-test--convert "```\n```")

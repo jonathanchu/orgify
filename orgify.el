@@ -86,15 +86,26 @@ has settled."
     export-snippet macro link)
   "Org objects whose text is literal and never converted.")
 
+(defvar orgify--open-fence nil
+  "Marker at a code fence that is never closed, or nil.
+`orgify-fenced-code' sets it.  Anything after such a fence may be
+code, so no rule converts text there.")
+
 (defun orgify--inside-p (types)
   "Return non-nil if point is in an element whose type is in TYPES.
-The element at point and every element containing it are checked."
-  (let ((element (org-element-at-point))
-        (found nil))
-    (while (and element (not found))
-      (setq found (memq (org-element-type element) types)
-            element (org-element-property :parent element)))
-    found))
+The element at point and every element containing it are checked.
+
+Every rule calls this before it converts something, so it also returns
+non-nil after `orgify--open-fence', whatever TYPES is."
+  (or (and orgify--open-fence
+           (eq (marker-buffer orgify--open-fence) (current-buffer))
+           (>= (point) orgify--open-fence))
+      (let ((element (org-element-at-point))
+            (found nil))
+        (while (and element (not found))
+          (setq found (memq (org-element-type element) types)
+                element (org-element-property :parent element)))
+        found)))
 
 (defun orgify--next-code-span (&optional bound)
   "Move past the next Markdown code span, searching up to BOUND.
@@ -193,10 +204,12 @@ point where the match begins, returns non-nil.  It defaults to
 A fence with a language becomes a source block; one without becomes
 an example block.  A fence is three or more backticks or tildes,
 closed by at least as many of the same, so a longer fence can hold a
-shorter one as text.  A fence that is never closed is left alone.
+shorter one as text.  A fence that is never closed is left alone, and
+so is all the text after it, which may be the code it was meant for.
 
 An indented fence, as in a list item, becomes a block with the same
 indentation, so it stays part of the item."
+  (setq orgify--open-fence nil)
   (goto-char (point-min))
   (while (re-search-forward
           "^\\([ \t]*\\)\\(`\\{3,\\}\\|~\\{3,\\}\\)[ \t]*\\(.*?\\)[ \t]*$" nil t)
@@ -205,18 +218,21 @@ indentation, so it stays part of the item."
            (fence (match-string 2))
            (lang (match-string 3))
            (closing (concat "^[ \t]*" fence (substring fence 0 1) "*[ \t]*$"))
-           (end (and (orgify--eol-p)
-                     (not (and (string-prefix-p "`" fence)
-                               (string-search "`" lang)))
-                     (save-excursion
-                       (goto-char beg)
-                       (and (orgify--bol-p)
-                            (not (orgify--inside-p orgify--literal-elements))))
+           (opens (and (orgify--eol-p)
+                       (not (and (string-prefix-p "`" fence)
+                                 (string-search "`" lang)))
+                       (save-excursion
+                         (goto-char beg)
+                         (and (orgify--bol-p)
+                              (not (orgify--inside-p orgify--literal-elements))))))
+           (end (and opens
                      (save-excursion
                        (and (zerop (forward-line 1))
                             (re-search-forward closing nil t)
                             (orgify--eol-p)
                             (point))))))
+      (when (and opens (not end))
+        (setq orgify--open-fence (copy-marker beg)))
       (when end
         (let ((body (org-escape-code-in-string
                      (buffer-substring-no-properties
@@ -233,24 +249,27 @@ indentation, so it stays part of the item."
   "Return LINES, the lines of a Markdown block quote, as Org text.
 LINES is a list of strings without the \">\" that marked them.  Return
 nil if a line would be read as a heading or a comment, neither of
-which can be the text of a quote block."
+which can be the text of a quote block.  Return the symbol
+`open-fence' if a code fence in the quote is never closed."
   (with-temp-buffer
     (delay-mode-hooks (org-mode))
     (dolist (line lines)
       (insert line "\n"))
-    (orgify-fenced-code)
-    ;; Org quote blocks do not nest, so a quote in the quote joins it.
-    (orgify--replace-all "^\\(?:>[ \t]?\\)+" "" #'orgify--literal-line-p)
-    ;; After \">\", \"* \" can only be a Markdown bullet.
-    (orgify--replace-all "^\\*\\([ \t]\\)" "-\\1" #'orgify--literal-line-p)
-    (goto-char (point-min))
-    (let ((ok t))
+    (let ((orgify--open-fence nil)
+          (ok t))
+      (orgify-fenced-code)
+      ;; Org quote blocks do not nest, so a quote in the quote joins it.
+      (orgify--replace-all "^\\(?:>[ \t]?\\)+" "" #'orgify--literal-line-p)
+      ;; After \">\", \"* \" can only be a Markdown bullet.
+      (orgify--replace-all "^\\*\\([ \t]\\)" "-\\1" #'orgify--literal-line-p)
+      (goto-char (point-min))
       (while (and ok (re-search-forward "^\\(?:\\*+\\|#\\)\\(?:[ \t]\\|$\\)" nil t))
         (setq ok (save-excursion
                    (beginning-of-line)
                    (orgify--inside-p
                     (remq 'comment orgify--literal-elements)))))
-      (and ok (buffer-string)))))
+      (cond (orgify--open-fence 'open-fence)
+            (ok (buffer-string))))))
 
 (defun orgify-blockquotes ()
   "Convert Markdown block quotes to Org quote blocks.
@@ -280,11 +299,15 @@ block, such as \"> # Title\", is left alone."
         (let ((body (and (or (bolp) (orgify--eol-p))
                          (orgify--quote-body (nreverse lines))))
               (newline (if (bolp) "\n" "")))
-          (when body
+          (cond
+           ((eq body 'open-fence)
+            ;; As for any unclosed fence, leave the rest alone.
+            (setq orgify--open-fence (copy-marker beg)))
+           (body
             (delete-region beg (point))
             (insert indent "#+begin_quote\n"
                     (replace-regexp-in-string "^." (concat indent "\\&") body)
-                    indent "#+end_quote" newline)))))))
+                    indent "#+end_quote" newline))))))))
 
 (defconst orgify--containers
   '(quote-block center-block special-block verse-block dynamic-block
@@ -753,7 +776,8 @@ Interactively, use the active region or else the whole buffer."
     (save-excursion
       (save-restriction
         (narrow-to-region beg end)
-        (let ((before (buffer-string)))
+        (let ((before (buffer-string))
+              (orgify--open-fence nil))
           (dolist (rule orgify-rules)
             (goto-char (point-min))
             (funcall rule))
