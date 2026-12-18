@@ -103,6 +103,7 @@ Rules run in the order listed in =orgify-rules=:
 | =orgify-bold=        | =**bold**=      | =*bold*=                |
 | =orgify-strikethrough= | =~~gone~~=    | =+gone+=                |
 | =orgify-links=       | =[text](url)=   | =[[url][text]]=         |
+| =orgify-reference-links= | =[text][ref]= with =[ref]: url= | =[[url][text]]= |
 | =orgify-inline-code= | =`code`=        | =~code~=                |
 
 To drop a rule, remove it from =orgify-rules=. To add one, write a

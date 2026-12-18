@@ -314,6 +314,23 @@ and ends where TO ends."
       (should (equal (org-element-property :type (org-element-context))
                      "file")))))
 
+(ert-deftest orgify-reference-links ()
+  (should (equal (orgify-test--convert
+                  (concat "See [the docs][org], [org][], [Org] or [1].\n\n"
+                          "[org]: https://orgmode.org \"Org\"\n"
+                          "[1]: <https://example.com>\n\nMore.\n"))
+                 (concat "See [[https://orgmode.org][the docs]], "
+                         "[[https://orgmode.org][org]], [[https://orgmode.org][Org]] "
+                         "or [[https://example.com][1]].\n\nMore.\n"))))
+
+(ert-deftest orgify-reference-links-images-and-final-definition ()
+  (should (equal (orgify-test--convert "![logo][img]\n\n[img]: img/logo.png")
+                 "[[file:img/logo.png]]\n")))
+
+(ert-deftest orgify-reference-links-leave-other-text ()
+  (let ((text "[a][b] and [c] and [[https://a.b][x]] and \\[x]\n\n[x]: https://x.y\n"))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-links-leave-org-links ()
   (let ((text "[[https://orgmode.org][Org]] and [[wiki note]]\n"))
     (should (equal (orgify-test--convert text) text))))

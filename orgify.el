@@ -46,6 +46,7 @@
 (require 'org)
 (require 'org-element)
 (require 'diff)
+(require 'seq)
 (require 'subr-x)
 
 (defgroup orgify nil
@@ -64,6 +65,7 @@
     orgify-bold
     orgify-strikethrough
     orgify-links
+    orgify-reference-links
     orgify-inline-code)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
@@ -524,6 +526,78 @@ prefix; URLs and \"#anchor\" targets are kept as they are."
        (if (or (match-string 1) (string-empty-p text))
            (format "[[%s]]" url)
          (format "[[%s][%s]]" url text))))))
+
+(defun orgify--reference-definitions ()
+  "Return the Markdown link definitions in the buffer.
+Each is a list (LABEL TARGET MARKER USED) for a line \"[label]: url\":
+the label in lower case, the Org link target, a marker where the line
+starts, and nil."
+  (let ((definitions nil))
+    (goto-char (point-min))
+    (while (re-search-forward
+            (concat "^[ \t]*\\[\\([^]^\n][^]\n]*\\)\\]:[ \t]+"
+                    "<?\\([^[:space:]>]+\\)>?"
+                    "\\(?:[ \t]+\\(?:\"[^\"\n]*\"\\|'[^'\n]*'\\|([^)\n]*)\\)\\)?"
+                    "[ \t]*$")
+            nil t)
+      (let ((label (downcase (match-string 1)))
+            (target (orgify--link-target (match-string 2)))
+            (marker (copy-marker (match-beginning 0))))
+        (when (and (orgify--eol-p)
+                   (save-excursion
+                     (goto-char marker)
+                     (and (orgify--bol-p) (not (orgify--literal-line-p)))))
+          (push (list label target marker nil) definitions))))
+    (nreverse definitions)))
+
+(defun orgify-reference-links ()
+  "Convert Markdown reference-style links to Org links.
+Given a definition line \"[label]: url\", the references \"[text][label]\",
+\"[label][]\", and \"[label]\" become Org links to the URL, and
+\"![alt][label]\" a link Org can display as an image.  Labels ignore
+case.  The definition line is deleted once something has used it,
+since Org has no such syntax; one that nothing refers to is kept.
+
+Only definitions in the text being converted are used."
+  (let ((definitions (orgify--reference-definitions)))
+    (goto-char (point-min))
+    (while (and definitions
+                (re-search-forward
+                 "\\(!\\)?\\[\\([^][\n]+\\)\\]\\(?:\\[\\([^][\n]*\\)\\]\\)?"
+                 nil t))
+      (let* ((beg (match-beginning 0))
+             (image (match-beginning 1))
+             (text (match-string 2))
+             (label (match-string 3))
+             (definition (assoc (downcase (if (member label '(nil "")) text label))
+                                definitions)))
+        (if (or (not definition)
+                (eq (char-before beg) ?\[)
+                (eq (char-after) ?\()
+                (save-match-data
+                  (save-excursion
+                    (goto-char beg)
+                    (or (orgify--protected-p)
+                        ;; A definition is not a reference to itself.
+                        (progn (skip-chars-backward " \t")
+                               (seq-some (lambda (other) (= (point) (nth 2 other)))
+                                         definitions))))))
+            (goto-char (1+ beg))
+          (replace-match (if image
+                             (format "[[%s]]" (nth 1 definition))
+                           (format "[[%s][%s]]" (nth 1 definition) text))
+                         t t)
+          (setcar (nthcdr 3 definition) t))))
+    (dolist (definition definitions)
+      (when (nth 3 definition)
+        (goto-char (nth 2 definition))
+        (delete-region (point) (min (point-max) (1+ (line-end-position))))
+        ;; Do not leave two blank lines where the definition was.
+        (when (and (looking-at-p "[ \t]*$")
+                   (zerop (forward-line -1))
+                   (looking-at-p "[ \t]*$"))
+          (delete-region (point) (min (point-max) (1+ (line-end-position))))))
+      (set-marker (nth 2 definition) nil))))
 
 ;;;; LLM restructuring
 
