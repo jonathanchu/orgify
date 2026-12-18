@@ -156,6 +156,20 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "see [the docs](https://orgmode.org)\n")
                  "see [[https://orgmode.org][the docs]]\n")))
 
+(ert-deftest orgify-links-parentheses-in-url ()
+  (should (equal (orgify-test--convert
+                  "([Lisp](https://en.wikipedia.org/wiki/Lisp_(language)))\n")
+                 "([[https://en.wikipedia.org/wiki/Lisp_(language)][Lisp]])\n")))
+
+(ert-deftest orgify-links-drop-title ()
+  (should (equal (orgify-test--convert
+                  "[docs](https://orgmode.org \"The Org site\") ![x](https://a.b/c.png 'alt')\n")
+                 "[[https://orgmode.org][docs]] [[https://a.b/c.png]]\n")))
+
+(ert-deftest orgify-links-innermost-brackets ()
+  (should (equal (orgify-test--convert "[see [docs](https://orgmode.org)\n")
+                 "[see [[https://orgmode.org][docs]]\n")))
+
 (ert-deftest orgify-links-images ()
   (should (equal (orgify-test--convert "![diagram](img/flow.png)\n")
                  "[[img/flow.png]]\n")))

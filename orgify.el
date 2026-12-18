@@ -231,9 +231,13 @@ they are already valid Org bold."
 (defun orgify-links ()
   "Convert Markdown links and images to Org links.
 \"[text](url)\" becomes \"[[url][text]]\" and \"![alt](url)\" becomes
-\"[[url]]\", so Org displays the image inline."
+\"[[url]]\", so Org displays the image inline.  The URL may contain
+balanced parentheses.  A link title, as in \"[text](url \\\"title\\\")\",
+is dropped, since Org links have none."
   (orgify--replace-all
-   "\\(!\\)?\\[\\([^]\n]*\\)\\](\\([^)[:space:]]+\\))"
+   (concat "\\(!\\)?\\[\\([^][\n]*\\)\\]"
+           "(\\(\\(?:[^()[:space:]]\\|([^()[:space:]]*)\\)+\\)"
+           "\\(?:[ \t]+\\(?:\"[^\"\n]*\"\\|'[^'\n]*'\\)\\)?)")
    (lambda ()
      (let ((text (match-string 2))
            (url (match-string 3)))
