@@ -150,8 +150,8 @@ Headings and structure:
   seven hashes do not. Closing hashes (=## Title ##=) are dropped.
 - An underline of three or more equals signs makes the line above it a
   level 1 heading.
-- Headings are only made at the top level, not inside a block, drawer,
-  or list item.
+- A heading must start at the beginning of its line, and none is made
+  inside a block or drawer.
 - Consecutive =>= lines become one quote block, indented like the
   lines were. A quote within a quote is merged into the one block,
   because Org quote blocks do not nest. In a quote, fenced code is
@@ -176,6 +176,31 @@ Links:
   =[ref]=, and =![alt][ref]= for an image. Labels ignore case. The
   definition line is deleted once a link has used it; one that nothing
   refers to is kept.
+
+** Comments that look like headings
+
+A line that starts with =#= and a space is a comment in Org and a
+heading in Markdown. =orgify-headings= takes it for a heading, so an
+Org comment at the start of a line becomes a level 1 heading. This is
+the one place where =orgify= changes text that was already valid Org.
+
+These comments are kept:
+
+- indented comments;
+- comments inside a block or drawer;
+- comments that set file-local variables: a =-*- mode: org -*-= line
+  or a =Local Variables= list.
+
+If you keep comments in your notes, convert a region that leaves them
+out, or drop the rule:
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'orgify
+  (setq orgify-rules (remq 'orgify-headings orgify-rules)))
+#+end_src
+
+Without it =## Title= is not converted either; headings underlined
+with equals signs still are.
 
 ** What is not converted
 
