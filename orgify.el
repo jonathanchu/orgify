@@ -130,15 +130,19 @@ point where the match begins, returns non-nil.  It defaults to
 (defun orgify-fenced-code ()
   "Convert Markdown fenced code to Org blocks.
 A fence with a language becomes a source block; one without becomes
-an example block.  A fence is three or more backticks, closed by at
-least as many, so a longer fence can hold a shorter one as text.  A
-fence that is never closed is left alone."
+an example block.  A fence is three or more backticks or tildes,
+closed by at least as many of the same, so a longer fence can hold a
+shorter one as text.  A fence that is never closed is left alone."
   (goto-char (point-min))
-  (while (re-search-forward "^\\(`\\{3,\\}\\)[ \t]*\\([^`\n]*?\\)[ \t]*$" nil t)
+  (while (re-search-forward
+          "^\\(`\\{3,\\}\\|~\\{3,\\}\\)[ \t]*\\(.*?\\)[ \t]*$" nil t)
     (let* ((beg (match-beginning 0))
+           (fence (match-string 1))
            (lang (match-string 2))
-           (closing (concat "^" (match-string 1) "`*[ \t]*$"))
-           (end (and (save-excursion
+           (closing (concat "^" fence (substring fence 0 1) "*[ \t]*$"))
+           (end (and (not (and (string-prefix-p "`" fence)
+                               (string-search "`" lang)))
+                     (save-excursion
                        (goto-char beg)
                        (and (orgify--bol-p)
                             (not (orgify--inside-p orgify--literal-elements))))

@@ -71,6 +71,12 @@ and ends where TO ends."
                          "#+begin_src sh\nls\n#+end_src\n\n"
                          "#+begin_example\nx\n#+end_example\n"))))
 
+(ert-deftest orgify-fenced-code-tildes ()
+  (should (equal (orgify-test--convert
+                  "~~~python\nprint(1)\n~~~\n\n~~~\n```\nx\n~~~~\n")
+                 (concat "#+begin_src python\nprint(1)\n#+end_src\n\n"
+                         "#+begin_example\n```\nx\n#+end_example\n"))))
+
 (ert-deftest orgify-headings-by-level ()
   (should (equal (orgify-test--convert "# One\n## Two\n### Three\n")
                  "* One\n** Two\n*** Three\n")))
