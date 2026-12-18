@@ -63,13 +63,33 @@ Each is called with no arguments, point at the beginning of the
 buffer, and the buffer narrowed to the text being converted."
   :type '(repeat function))
 
+(defconst orgify--literal-elements
+  '(src-block example-block export-block comment-block fixed-width
+    latex-environment keyword node-property comment)
+  "Org elements whose text is literal and never converted.")
+
+(defconst orgify--literal-objects
+  '(code verbatim inline-src-block inline-babel-call latex-fragment
+    export-snippet macro link)
+  "Org objects whose text is literal and never converted.")
+
+(defun orgify--inside-p (types)
+  "Return non-nil if point is in an element whose type is in TYPES.
+The element at point and every element containing it are checked."
+  (let ((element (org-element-at-point))
+        (found nil))
+    (while (and element (not found))
+      (setq found (memq (org-element-type element) types)
+            element (org-element-property :parent element)))
+    found))
+
 (defun orgify--protected-p ()
   "Return non-nil if point is inside text that is literal.
-That is a source, example, or export block, or inline code."
-  (or (memq (org-element-type (org-element-at-point))
-            '(src-block example-block export-block fixed-width))
+That is an element in `orgify--literal-elements', such as a source
+block, or an object in `orgify--literal-objects', such as inline code."
+  (or (orgify--inside-p orgify--literal-elements)
       (memq (org-element-type (org-element-context))
-            '(code verbatim inline-src-block))))
+            orgify--literal-objects)))
 
 (defun orgify--bol-p ()
   "Return non-nil if point starts a line, ignoring narrowing.
@@ -79,11 +99,15 @@ that starts in the middle of a line looks like it starts one."
     (widen)
     (bolp)))
 
-(defun orgify--replace-all (regexp replacement)
+(defun orgify--replace-all (regexp replacement &optional skip-p)
   "Replace each unprotected match of REGEXP with REPLACEMENT.
 REPLACEMENT is a string for `replace-match' or a function of no
 arguments returning one, called with the match data set.  If REGEXP
-starts with \"^\", it only matches where a line really starts."
+starts with \"^\", it only matches where a line really starts.
+
+A match is skipped if SKIP-P, a function of no arguments called with
+point where the match begins, returns non-nil.  It defaults to
+`orgify--protected-p'."
   (let ((anchored (string-prefix-p "^" regexp)))
     (goto-char (point-min))
     (while (re-search-forward regexp nil t)
@@ -91,7 +115,7 @@ starts with \"^\", it only matches where a line really starts."
             (save-excursion
               (goto-char (match-beginning 0))
               (or (and anchored (not (orgify--bol-p)))
-                  (orgify--protected-p))))
+                  (funcall (or skip-p #'orgify--protected-p)))))
           ;; Resume just past where the match began, not past its end:
           ;; a match that starts in protected text can run on into
           ;; text that is not, and hide a real match there.
@@ -126,7 +150,10 @@ dropped, but only after a space: \"# C#\" keeps its title.  Note that a single
    "^\\(#\\{1,6\\}\\)[ \t]+\\(.*?\\)\\(?:[ \t]+#+\\)?[ \t]*$"
    (lambda ()
      (concat (make-string (length (match-string 1)) ?*)
-             " " (match-string 2)))))
+             " " (match-string 2)))
+   ;; Org reads "# Title" as a comment, so comments are not skipped.
+   (lambda ()
+     (orgify--inside-p (remq 'comment orgify--literal-elements)))))
 
 (defun orgify-inline-code ()
   "Convert Markdown inline code to Org code.

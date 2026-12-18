@@ -114,6 +114,19 @@ and ends where TO ends."
                   "see issue # 5 for **why**\n" "# 5" "**why**")
                  "see issue # 5 for *why*\n")))
 
+(ert-deftest orgify-leaves-literal-org-alone ()
+  (dolist (text '("#+begin_comment\n**a** `b`\n#+end_comment\n"
+                  "#+begin_export html\n<b>**a**</b> `b`\n#+end_export\n"
+                  ": fixed **a** `b`\n"
+                  "#+title: **a** `b`\n"
+                  "* H\n:PROPERTIES:\n:NOTE: **a** `b`\n:END:\n"
+                  "\\begin{equation}\nx**y**z\n\\end{equation}\n"
+                  "see $a**b**c$ and \\(a**b**c\\)\n"
+                  "[[https://example.com/**a**/`b`]]\n"
+                  "{{{kbd(**a**)}}} and @@html:<b>**a**</b>@@\n"
+                  "src_sh{echo **a** `b`} and =**a** `b`=\n"))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-reports-no-changes ()
   (let ((messages nil))
     (cl-letf (((symbol-function 'message)
