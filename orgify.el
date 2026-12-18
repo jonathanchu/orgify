@@ -57,6 +57,7 @@
   '(orgify-fenced-code
     orgify-headings
     orgify-bold
+    orgify-strikethrough
     orgify-links
     orgify-inline-code)
   "Functions that convert text to Org, run in order.
@@ -310,6 +311,23 @@ they are already valid Org bold."
   (orgify--replace-all
    "\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*"
    "*\\1*"))
+
+(defun orgify-strikethrough ()
+  "Convert Markdown strikethrough to Org strike-through.
+\"~~x~~\" becomes \"+x+\"."
+  (orgify--replace-all
+   "~~\\([^~[:space:]]\\(?:[^~\n]*[^~[:space:]]\\)?\\)~~"
+   "+\\1+"
+   (lambda ()
+     (let ((object (org-element-context)))
+       (or (eq (char-before) ?\\)
+           (orgify--inside-p orgify--literal-elements)
+           (orgify--in-code-span-p)
+           (and (memq (org-element-type object) orgify--literal-objects)
+                ;; Org reads \"~~x~~\" itself as code holding \"~x~\",
+                ;; which is no reason to skip it.
+                (not (and (eq (org-element-type object) 'code)
+                          (= (point) (org-element-property :begin object))))))))))
 
 (defun orgify--link-target (target)
   "Return Markdown link TARGET as an Org link target.

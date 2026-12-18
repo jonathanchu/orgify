@@ -96,6 +96,7 @@ Rules run in the order listed in =orgify-rules=:
 | =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
 | =orgify-headings=    | =## Title=      | =** Title=              |
 | =orgify-bold=        | =**bold**=      | =*bold*=                |
+| =orgify-strikethrough= | =~~gone~~=    | =+gone+=                |
 | =orgify-links=       | =[text](url)=   | =[[url][text]]=         |
 | =orgify-inline-code= | =`code`=        | =~code~=                |
 

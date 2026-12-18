@@ -175,6 +175,14 @@ and ends where TO ends."
 (ert-deftest orgify-bold-skips-inline-code ()
   (should (equal (orgify-test--convert "`a**b**c`\n") "~a**b**c~\n")))
 
+(ert-deftest orgify-strikethrough ()
+  (should (equal (orgify-test--convert "~~done~~ and ~~two words~~, not ~~ this ~~\n")
+                 "+done+ and +two words+, not ~~ this ~~\n")))
+
+(ert-deftest orgify-strikethrough-skips-code ()
+  (should (equal (orgify-test--convert "`~~x~~` =~~y~~= ~a ~~b~~ c~\n")
+                 "=~~x~~= =~~y~~= ~a ~~b~~ c~\n")))
+
 (ert-deftest orgify-links ()
   (should (equal (orgify-test--convert "see [the docs](https://orgmode.org)\n")
                  "see [[https://orgmode.org][the docs]]\n")))
