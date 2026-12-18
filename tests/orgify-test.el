@@ -163,6 +163,23 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
                  "~a `b~ and ~c~ here\n")))
 
+(ert-deftest orgify-horizontal-rules ()
+  (let ((result (orgify-test--convert "a\n\n---\n\nb\n***\nc\n____\n  ----\n")))
+    (should (equal result "a\n\n-----\n\nb\n-----\nc\n-----\n  -----\n"))
+    (with-temp-buffer
+      (org-mode)
+      (insert result)
+      (search-backward "b\n")
+      (forward-line 1)
+      (should (eq (org-element-type (org-element-at-point))
+                  'horizontal-rule)))))
+
+(ert-deftest orgify-horizontal-rules-leave-other-text ()
+  (let ((text (concat "-----\n--------\n--\n* * *\n- - -\n--- a\n"
+                      "| a | b |\n|---+---|\n"
+                      "#+begin_example\n---\n#+end_example\n")))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-checkboxes ()
   (let ((result (orgify-test--convert
                  "- [x] done\n- [] open\n  + [x] nested\n  * [x] starred\n1. [x] numbered\n2) [x]\n")))

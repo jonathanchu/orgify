@@ -56,6 +56,7 @@
 (defcustom orgify-rules
   '(orgify-fenced-code
     orgify-headings
+    orgify-horizontal-rules
     orgify-checkboxes
     orgify-bold
     orgify-strikethrough
@@ -307,6 +308,17 @@ code any more, and other rules could change it."
 Rules that convert whole lines use this in place of
 `orgify--protected-p', which also looks at markup inside the line."
   (orgify--inside-p orgify--literal-elements))
+
+(defun orgify-horizontal-rules ()
+  "Convert Markdown horizontal rules to Org ones.
+A line of three or more hyphens, asterisks, or underscores becomes
+\"-----\".  Five or more hyphens are already an Org rule.  Rules
+written with spaces, such as \"* * *\" and \"- - -\", are left alone:
+in Org the first is a heading and the second a list item."
+  (orgify--replace-all
+   "^\\([ \t]*\\)\\(?:-\\{3,4\\}\\|\\*\\{3,\\}\\|_\\{3,\\}\\)[ \t]*$"
+   (lambda () (concat (match-string 1) "-----"))
+   #'orgify--literal-line-p))
 
 (defun orgify-checkboxes ()
   "Convert Markdown task checkboxes to Org checkboxes.
