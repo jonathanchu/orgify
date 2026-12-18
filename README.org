@@ -95,20 +95,20 @@ configured for.
 
 Rules run in the order listed in =orgify-rules=:
 
-| Rule                      | Before                            | After                            |
-|---------------------------+-----------------------------------+----------------------------------|
-| =orgify-fenced-code=      | =```sh= or =~~~sh= fence          | =#+begin_src sh= block           |
-| =orgify-blockquotes=      | lines starting with =>=           | =#+begin_quote= block            |
-| =orgify-headings=         | =## Title=                        | =** Title=                       |
-| =orgify-setext-headings=  | =Title= with ~===~ under it       | =* Title=                        |
-| =orgify-horizontal-rules= | =---=, =***=, =___=               | =-----=                          |
-| =orgify-checkboxes=       | =- [x] task=, =- [] task=         | =- [X] task=, =- [ ] task=       |
-| =orgify-tables=           | table with a =:---= separator row | Org rule row, table aligned      |
-| =orgify-bold=             | =**bold**=, =***both***=          | =*bold*=, =*/both/*=             |
-| =orgify-strikethrough=    | =~~gone~~=                        | =+gone+=                         |
-| =orgify-links=            | =[text](url)=, =![alt](path)=     | =[[url][text]]=, =[[file:path]]= |
-| =orgify-reference-links=  | =[text][ref]= with =[ref]: url=   | =[[url][text]]=                  |
-| =orgify-inline-code=      | =`code`=                          | =~code~=                         |
+| Rule                      | Before                                             | After                                                 |
+|---------------------------+----------------------------------------------------+-------------------------------------------------------|
+| =orgify-fenced-code=      | =```sh= or =~~~sh= fence                           | =#+begin_src sh= block                                |
+| =orgify-blockquotes=      | lines starting with =>=                            | =#+begin_quote= block                                 |
+| =orgify-headings=         | =## Title=                                         | =** Title=                                            |
+| =orgify-setext-headings=  | =Title= with ~===~ under it                        | =* Title=                                             |
+| =orgify-horizontal-rules= | =---=, =***=, =___=                                | =-----=                                               |
+| =orgify-checkboxes=       | =- [x] task=, =- [] task=                          | =- [X] task=, =- [ ] task=                            |
+| =orgify-tables=           | table with a =---= or =:---:= separator row        | Org rule row, table aligned                           |
+| =orgify-bold=             | =**bold**=, =***both***=                           | =*bold*=, =*/both/*=                                  |
+| =orgify-strikethrough=    | =~~gone~~=                                         | =+gone+=                                              |
+| =orgify-links=            | =[text](https://example.com)=, =![alt](img/a.png)= | =[[https://example.com][text]]=, =[[file:img/a.png]]= |
+| =orgify-reference-links=  | =[text][ref]= with =[ref]: https://example.com=    | =[[https://example.com][text]]=                       |
+| =orgify-inline-code=      | =`code`=, =``a`b``=                                | =~code~=, =~a`b~=                                     |
 
 To drop a rule, remove it from =orgify-rules=. To add one, write a
 function of no arguments that edits the (narrowed) buffer and add it to
