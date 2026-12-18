@@ -56,12 +56,16 @@
 (defcustom orgify-rules
   '(orgify-fenced-code
     orgify-headings
-    orgify-inline-code
     orgify-bold
-    orgify-links)
+    orgify-links
+    orgify-inline-code)
   "Functions that convert text to Org, run in order.
 Each is called with no arguments, point at the beginning of the
-buffer, and the buffer narrowed to the text being converted."
+buffer, and the buffer narrowed to the text being converted.
+
+`orgify-inline-code' belongs last: the other rules leave Markdown
+code spans alone, and it only converts a span once the text around it
+has settled."
   :type '(repeat function))
 
 (defconst orgify--literal-elements
@@ -84,13 +88,45 @@ The element at point and every element containing it are checked."
             element (org-element-property :parent element)))
     found))
 
+(defun orgify--next-code-span (&optional bound)
+  "Move past the next Markdown code span, searching up to BOUND.
+Return a list (BEG CODE-BEG CODE-END END) of the positions around the
+span and around the code in it, or nil if there are no more spans.  A
+span is opened by a run of backticks and closed by the next run of the
+same length on the same line, so a longer run can hold backticks."
+  (let ((span nil))
+    (while (and (not span) (re-search-forward "`+" bound t))
+      (let ((beg (match-beginning 0))
+            (code-beg (point))
+            (eol (line-end-position)))
+        (while (and (not span) (re-search-forward "`+" eol t))
+          (when (= (- (point) (match-beginning 0)) (- code-beg beg))
+            (setq span (list beg code-beg (match-beginning 0) (point)))))
+        (unless span
+          (goto-char code-beg))))
+    span))
+
+(defun orgify--in-code-span-p ()
+  "Return non-nil if point is inside a Markdown code span."
+  (let ((pos (point))
+        (span nil)
+        (inside nil))
+    (save-excursion
+      (beginning-of-line)
+      (while (and (not inside)
+                  (setq span (orgify--next-code-span (line-end-position))))
+        (setq inside (< (car span) pos (nth 3 span)))))
+    inside))
+
 (defun orgify--protected-p ()
   "Return non-nil if point is inside text that is literal.
 That is an element in `orgify--literal-elements', such as a source
-block, or an object in `orgify--literal-objects', such as inline code."
+block, an object in `orgify--literal-objects', such as inline code,
+or a Markdown code span that `orgify-inline-code' has yet to convert."
   (or (orgify--inside-p orgify--literal-elements)
       (memq (org-element-type (org-element-context))
-            orgify--literal-objects)))
+            orgify--literal-objects)
+      (orgify--in-code-span-p)))
 
 (defun orgify--bol-p ()
   "Return non-nil if point starts a line, ignoring narrowing.
@@ -207,44 +243,56 @@ heading, except inside a block or drawer."
              " " (match-string 2)))
    #'orgify--heading-forbidden-p))
 
-(defun orgify--next-code-span (&optional bound)
-  "Move past the next Markdown code span, searching up to BOUND.
-Return a list (BEG CODE-BEG CODE-END END) of the positions around the
-span and around the code in it, or nil if there are no more spans.  A
-span is opened by a run of backticks and closed by the next run of the
-same length on the same line, so a longer run can hold backticks."
-  (let ((span nil))
-    (while (and (not span) (re-search-forward "`+" bound t))
-      (let ((beg (match-beginning 0))
-            (code-beg (point))
-            (eol (line-end-position)))
-        (while (and (not span) (re-search-forward "`+" eol t))
-          (when (= (- (point) (match-beginning 0)) (- code-beg beg))
-            (setq span (list beg code-beg (match-beginning 0) (point)))))
-        (unless span
-          (goto-char code-beg))))
-    span))
+(defun orgify--org-code-p (beg end)
+  "Return non-nil if Org reads the text from BEG to END as one code object."
+  (save-excursion
+    (goto-char beg)
+    (let ((object (org-element-context)))
+      (and (memq (org-element-type object) '(code verbatim))
+           (= beg (org-element-property :begin object))
+           (= end (- (org-element-property :end object)
+                     (org-element-property :post-blank object)))))))
 
 (defun orgify-inline-code ()
   "Convert Markdown inline code to Org code.
 \"`x`\" becomes \"~x~\", or \"=x=\" when the code contains a tilde.  A
 span opened by several backticks, which can hold backticks, converts
 the same way.  Spaces padding the code are dropped, since Org code
-cannot start or end with one."
+cannot start or end with one.
+
+Org only reads \"~x~\" as code next to whitespace or certain
+punctuation.  A span Org would not read as code, such as the one in
+\"`x`s\", is left as it is: converted, nothing would mark its text as
+code any more, and other rules could change it."
   (let ((span nil))
     (while (setq span (orgify--next-code-span))
       (pcase-let* ((`(,beg ,code-beg ,code-end ,end) span)
+                   (original (buffer-substring beg end))
                    (code (string-trim (buffer-substring-no-properties
                                        code-beg code-end))))
         (cond
-         ((save-excursion (goto-char beg) (orgify--protected-p))
+         ((save-excursion
+            (goto-char beg)
+            (or (orgify--inside-p orgify--literal-elements)
+                ;; A span in a link's description can convert; one
+                ;; in its target fails the check below.
+                (memq (org-element-type (org-element-context))
+                      (remq 'link orgify--literal-objects))))
           ;; Not a span, but text in an Org literal that happens to
           ;; hold backticks: one of them may still open a real span.
           (goto-char (1+ beg)))
          ((not (string-empty-p code))
-          (let ((marker (if (string-search "~" code) "=" "~")))
-            (delete-region beg end)
-            (insert marker code marker))))))))
+          (let ((markers (if (string-search "~" code) '("=" "~") '("~" "=")))
+                (converted nil))
+            (while (and markers (not converted))
+              (delete-region beg end)
+              (insert (car markers) code (car markers))
+              (setq end (point)
+                    converted (orgify--org-code-p beg end)
+                    markers (cdr markers)))
+            (unless converted
+              (delete-region beg end)
+              (insert original)))))))))
 
 (defun orgify-bold ()
   "Convert Markdown bold to Org bold.

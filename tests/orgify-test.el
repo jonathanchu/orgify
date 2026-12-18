@@ -141,6 +141,20 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "```not a fence```\n```\nx\n```\n")
                  "~not a fence~\n#+begin_example\nx\n#+end_example\n")))
 
+(ert-deftest orgify-inline-code-only-where-org-reads-code ()
+  (should (equal (orgify-test--convert
+                  "`foo`s and `a`/`b` stay; (`ok`) \"`ok`\" `ok`, `ok`.\n")
+                 "`foo`s and `a`/`b` stay; (~ok~) \"~ok~\" ~ok~, ~ok~.\n")))
+
+(ert-deftest orgify-inline-code-unconverted-span-stays-intact ()
+  (let ((text "the `a**b**c`s and `[x](https://a.b)`s\n"))
+    (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-inline-code-inside-converted-markup ()
+  (should (equal (orgify-test--convert
+                  "[`x**y**`](https://a.b) and **`z`** and [a](https://a.b/`c`)\n")
+                 "[[https://a.b][~x**y**~]] and *~z~* and [[https://a.b/`c`][a]]\n")))
+
 (ert-deftest orgify-inline-code-after-protected-backtick ()
   (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
                  "~a `b~ and ~c~ here\n")))

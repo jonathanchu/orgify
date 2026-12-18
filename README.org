@@ -95,9 +95,9 @@ Rules run in the order listed in =orgify-rules=:
 |----------------------+-----------------+-------------------------|
 | =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
 | =orgify-headings=    | =## Title=      | =** Title=              |
-| =orgify-inline-code= | =`code`=        | =~code~=                |
 | =orgify-bold=        | =**bold**=      | =*bold*=                |
 | =orgify-links=       | =[text](url)=   | =[[url][text]]=         |
+| =orgify-inline-code= | =`code`=        | =~code~=                |
 
 To drop a rule, remove it from =orgify-rules=. To add one, write a
 function of no arguments that edits the (narrowed) buffer and push it
