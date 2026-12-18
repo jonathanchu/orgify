@@ -75,6 +75,12 @@ and ends where TO ends."
                   "* H\n:LOGBOOK:\n# note\n:END:\n"))
     (should (equal (orgify-test--convert text) text))))
 
+(ert-deftest orgify-headings-leave-file-local-variables ()
+  (let ((top "# -*- mode: org; fill-column: 72 -*-\n")
+        (bottom "# Local Variables:\n# fill-column: 72\n# End:\n"))
+    (should (equal (orgify-test--convert (concat top "# One\n" bottom "# Two\n"))
+                   (concat top "* One\n" bottom "* Two\n")))))
+
 (ert-deftest orgify-inline-code ()
   (should (equal (orgify-test--convert "run `make test` now\n")
                  "run ~make test~ now\n")))

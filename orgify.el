@@ -145,13 +145,27 @@ an example block."
     drawer footnote-definition plain-list table)
   "Org elements that a heading cannot be put inside without breaking.")
 
+(defun orgify--file-variables-p ()
+  "Return non-nil if the line at point sets file-local variables.
+That is a \"-*- mode: org -*-\" line or a line of a \"Local Variables:\"
+list, which Emacs only reads from comments."
+  (or (looking-at-p ".*-\\*-.*-\\*-")
+      (save-excursion
+        (save-restriction
+          (widen)
+          (let ((bol (point)))
+            (end-of-line)
+            (and (re-search-backward "^# Local Variables:[ \t]*$" nil t)
+                 (not (re-search-forward "^# End:[ \t]*$" bol t))))))))
+
 (defun orgify--heading-forbidden-p ()
   "Return non-nil if the line at point must not become a heading.
 That is a line in literal text or in a block, drawer, or list, which
-a heading would cut in two."
-  (orgify--inside-p (append orgify--containers
-                            ;; Org reads \"# Title\" as a comment.
-                            (remq 'comment orgify--literal-elements))))
+a heading would cut in two, or a comment setting file-local variables."
+  (or (orgify--inside-p (append orgify--containers
+                                ;; Org reads \"# Title\" as a comment.
+                                (remq 'comment orgify--literal-elements)))
+      (orgify--file-variables-p)))
 
 (defun orgify-headings ()
   "Convert Markdown ATX headings to Org headings.
