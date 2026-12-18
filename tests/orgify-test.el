@@ -238,6 +238,24 @@ and ends where TO ends."
                       "#+begin_example\n- [x] literal\n#+end_example\n")))
     (should (equal (orgify-test--convert text) text))))
 
+(ert-deftest orgify-tables ()
+  (should (equal (orgify-test--convert
+                  "| Name | Qty |\n| --- | ---: |\n| apple | 2 |\n\ntext\n")
+                 "| Name  | Qty |\n|-------+-----|\n| apple |   2 |\n\ntext\n"))
+  (should (equal (orgify-test--convert "  | a | b\n  |:-|:-:\n  | 1 | 2")
+                 "  | a | b |\n  |---+---|\n  | 1 | 2 |")))
+
+(ert-deftest orgify-tables-partly-in-region-are-not-aligned ()
+  (should (equal (orgify-test--convert-region
+                  "| a | b |\n| --- | --- |\n| 1 | 22222 |\n" "| a" "--- | --- |")
+                 "| a | b |\n|-\n| 1 | 22222 |\n")))
+
+(ert-deftest orgify-tables-leave-org-tables ()
+  (let ((text (concat "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
+                      "| a |\n| b |\n| --- |\n\n"
+                      "#+begin_example\n| a |\n| --- |\n#+end_example\n")))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-bold ()
   (should (equal (orgify-test--convert "this is **very** important\n")
                  "this is *very* important\n")))

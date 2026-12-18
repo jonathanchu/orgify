@@ -99,6 +99,7 @@ Rules run in the order listed in =orgify-rules=:
 | =orgify-setext-headings= | =Title= over ==== | =* Title=       |
 | =orgify-horizontal-rules= | =---=, =***=, =___= | =-----=        |
 | =orgify-checkboxes=  | =- [x] task=    | =- [X] task=            |
+| =orgify-tables=      | table rule =\vert --- \vert --- \vert= | =\vert---+---\vert=, table aligned |
 | =orgify-bold=        | =**bold**=      | =*bold*=                |
 | =orgify-strikethrough= | =~~gone~~=    | =+gone+=                |
 | =orgify-links=       | =[text](url)=   | =[[url][text]]=         |

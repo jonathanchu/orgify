@@ -60,6 +60,7 @@
     orgify-setext-headings
     orgify-horizontal-rules
     orgify-checkboxes
+    orgify-tables
     orgify-bold
     orgify-strikethrough
     orgify-links
@@ -404,6 +405,54 @@ only reads those two forms, and \"[-]\", as checkboxes."
              (if (string-empty-p (match-string 2)) "[ ]" "[X]")
              (match-string 3)))
    #'orgify--literal-line-p))
+
+(defun orgify--align-table ()
+  "Align the table at point, if all of it is being converted.
+A table that is only partly in the region is not aligned: that would
+change text outside the region, or break rows the region cuts."
+  (let ((min (point-min))
+        (max (point-max))
+        (begin nil)
+        (end nil))
+    (save-restriction
+      (widen)
+      (setq begin (org-table-begin)
+            end (org-table-end)))
+    (when (<= min begin end max)
+      ;; Aligning ends the buffer's last line; undo that.
+      (let ((open (not (eq (char-before end) ?\n))))
+        (org-table-align)
+        (when (and open (eq (char-before (point-max)) ?\n))
+          (delete-region (1- (point-max)) (point-max)))))))
+
+(defun orgify-tables ()
+  "Convert the separator row of Markdown tables.
+When the second row of a table is a Markdown separator that Org reads
+as cells of hyphens, such as \"| --- | --- |\" or \"|:--|--:|\", it
+becomes an Org rule and the table is realigned.  The colons, which set
+column alignment in Markdown, are dropped.  \"|---|---|\" is already
+an Org rule, so such a table is left alone."
+  (goto-char (point-min))
+  (while (re-search-forward
+          (concat "^\\([ \t]*\\)|[ \t]*:?-+:?[ \t]*"
+                  "\\(?:|[ \t]*:?-+:?[ \t]*\\)*|?[ \t]*$")
+          nil t)
+    (let ((indent (match-string 1))
+          (row (match-string 0)))
+      (when (and (not (string-match-p "\\`[ \t]*|-" row))
+                 (save-match-data
+                   (save-excursion
+                     (beginning-of-line)
+                     (and (orgify--bol-p)
+                          (not (orgify--literal-line-p))
+                          ;; Only the second row can be the separator.
+                          (zerop (forward-line -1))
+                          (looking-at-p "[ \t]*|")
+                          (or (not (zerop (forward-line -1)))
+                              (not (looking-at-p "[ \t]*|")))))))
+        (replace-match (concat indent "|-") t t)
+        (orgify--align-table)
+        (goto-char (org-table-end))))))
 
 (defun orgify-bold ()
   "Convert Markdown bold to Org bold.
