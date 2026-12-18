@@ -346,6 +346,16 @@ and ends where TO ends."
     (should (equal (orgify-test--convert text) text)))
   (should (equal (orgify-test--convert "`a\\` is code\n") "~a\\~ is code\n")))
 
+(ert-deftest orgify-region-ending-mid-line-is-not-a-line-end ()
+  (dolist (case '(("## Title and more\n" "## Title" "## Title")
+                  ("Title\n=== x\n" "Title" "===")
+                  ("a\n--- b\n" "---" "---")
+                  ("| a | b |\n| --- | --- |\n" "| a" "| --- |")
+                  ("> quoted text\n" "> quoted" "> quoted")
+                  ("```sh extra\nls\n```\n" "```sh" "```sh")
+                  ("```\nls\n```sh\n" "```" "ls\n```")))
+    (should (equal (apply #'orgify-test--convert-region case) (car case)))))
+
 (ert-deftest orgify-reports-no-changes ()
   (let ((messages nil))
     (cl-letf (((symbol-function 'message)

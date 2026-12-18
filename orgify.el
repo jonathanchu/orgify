@@ -147,22 +147,32 @@ that starts in the middle of a line looks like it starts one."
     (widen)
     (bolp)))
 
+(defun orgify--eol-p ()
+  "Return non-nil if point ends a line, ignoring narrowing.
+A region that ends in the middle of a line looks like it ends one."
+  (save-restriction
+    (widen)
+    (eolp)))
+
 (defun orgify--replace-all (regexp replacement &optional skip-p)
   "Replace each unprotected match of REGEXP with REPLACEMENT.
 REPLACEMENT is a string for `replace-match' or a function of no
 arguments returning one, called with the match data set.  If REGEXP
-starts with \"^\", it only matches where a line really starts.
+starts with \"^\" or ends with \"$\", it only matches where a line
+really starts or ends, whatever the narrowing.
 
 A match is skipped if SKIP-P, a function of no arguments called with
 point where the match begins, returns non-nil.  It defaults to
 `orgify--protected-p'."
-  (let ((anchored (string-prefix-p "^" regexp)))
+  (let ((anchored (string-prefix-p "^" regexp))
+        (anchored-end (string-suffix-p "$" regexp)))
     (goto-char (point-min))
     (while (re-search-forward regexp nil t)
       (if (save-match-data
             (save-excursion
-              (goto-char (match-beginning 0))
-              (or (and anchored (not (orgify--bol-p)))
+              (or (and anchored-end (not (orgify--eol-p)))
+                  (progn (goto-char (match-beginning 0)) nil)
+                  (and anchored (not (orgify--bol-p)))
                   (funcall (or skip-p #'orgify--protected-p)))))
           ;; Resume just past where the match began, not past its end:
           ;; a match that starts in protected text can run on into
@@ -193,7 +203,8 @@ indentation, so it stays part of the item."
            (fence (match-string 2))
            (lang (match-string 3))
            (closing (concat "^[ \t]*" fence (substring fence 0 1) "*[ \t]*$"))
-           (end (and (not (and (string-prefix-p "`" fence)
+           (end (and (orgify--eol-p)
+                     (not (and (string-prefix-p "`" fence)
                                (string-search "`" lang)))
                      (save-excursion
                        (goto-char beg)
@@ -201,7 +212,9 @@ indentation, so it stays part of the item."
                             (not (orgify--inside-p orgify--literal-elements))))
                      (save-excursion
                        (and (zerop (forward-line 1))
-                            (re-search-forward closing nil t))))))
+                            (re-search-forward closing nil t)
+                            (orgify--eol-p)
+                            (point))))))
       (when end
         (let ((body (org-escape-code-in-string
                      (buffer-substring-no-properties
@@ -262,7 +275,8 @@ block, such as \"> # Title\", is left alone."
                                                 (line-end-position))
                 lines)
           (forward-line 1))
-        (let ((body (orgify--quote-body (nreverse lines)))
+        (let ((body (and (or (bolp) (orgify--eol-p))
+                         (orgify--quote-body (nreverse lines))))
               (newline (if (bolp) "\n" "")))
           (when body
             (delete-region beg (point))
@@ -440,6 +454,7 @@ an Org rule, so such a table is left alone."
     (let ((indent (match-string 1))
           (row (match-string 0)))
       (when (and (not (string-match-p "\\`[ \t]*|-" row))
+                 (orgify--eol-p)
                  (save-match-data
                    (save-excursion
                      (beginning-of-line)
