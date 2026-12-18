@@ -172,7 +172,19 @@ and ends where TO ends."
 
 (ert-deftest orgify-links-images ()
   (should (equal (orgify-test--convert "![diagram](img/flow.png)\n")
-                 "[[img/flow.png]]\n")))
+                 "[[file:img/flow.png]]\n")))
+
+(ert-deftest orgify-links-paths-are-file-links ()
+  (let ((result (orgify-test--convert
+                 "[notes](../notes.md) [top](#top) [me](mailto:me@example.com)\n")))
+    (should (equal result
+                   "[[file:../notes.md][notes]] [[#top][top]] [[mailto:me@example.com][me]]\n"))
+    (with-temp-buffer
+      (org-mode)
+      (insert result)
+      (goto-char 3)
+      (should (equal (org-element-property :type (org-element-context))
+                     "file")))))
 
 (ert-deftest orgify-links-leave-org-links ()
   (let ((text "[[https://orgmode.org][Org]] and [[wiki note]]\n"))

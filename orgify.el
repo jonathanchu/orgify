@@ -228,19 +228,29 @@ they are already valid Org bold."
    "\\*\\*\\([^*[:space:]]\\(?:[^*\n]*[^*[:space:]]\\)?\\)\\*\\*"
    "*\\1*"))
 
+(defun orgify--link-target (target)
+  "Return Markdown link TARGET as an Org link target.
+A target with no URL scheme is a path, which Org only treats as a
+file, and only displays as an image, with a \"file:\" prefix.  Without
+it Org searches the current buffer for the path as text."
+  (if (string-match-p "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|#\\)" target)
+      target
+    (concat "file:" target)))
+
 (defun orgify-links ()
   "Convert Markdown links and images to Org links.
 \"[text](url)\" becomes \"[[url][text]]\" and \"![alt](url)\" becomes
 \"[[url]]\", so Org displays the image inline.  The URL may contain
 balanced parentheses.  A link title, as in \"[text](url \\\"title\\\")\",
-is dropped, since Org links have none."
+is dropped, since Org links have none.  A path gets a \"file:\"
+prefix; URLs and \"#anchor\" targets are kept as they are."
   (orgify--replace-all
    (concat "\\(!\\)?\\[\\([^][\n]*\\)\\]"
            "(\\(\\(?:[^()[:space:]]\\|([^()[:space:]]*)\\)+\\)"
            "\\(?:[ \t]+\\(?:\"[^\"\n]*\"\\|'[^'\n]*'\\)\\)?)")
    (lambda ()
      (let ((text (match-string 2))
-           (url (match-string 3)))
+           (url (orgify--link-target (match-string 3))))
        (if (or (match-string 1) (string-empty-p text))
            (format "[[%s]]" url)
          (format "[[%s][%s]]" url text))))))
