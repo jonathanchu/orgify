@@ -238,8 +238,8 @@ These comments are kept:
 
 - indented comments;
 - comments inside a block or drawer;
-- comments that set file-local variables: a =-*- mode: org -*-= line
-  or a =Local Variables= list.
+- comments that set variables for the file, in a =-*- mode: org -*-=
+  line or a =Local Variables= list.
 
 If you keep comments in your notes, convert a region that leaves them
 out, or drop the rule:
