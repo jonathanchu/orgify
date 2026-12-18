@@ -219,7 +219,8 @@ Links:
   opens the file or shows the image: =[notes](notes.md)= becomes
   =[[file:notes.md][notes]]=. That includes =www.example.com=, so write
   the =https://=. =#anchor= and =mailto:= targets are kept as they are.
-- A URL may contain balanced parentheses. A link title
+- A URL may contain balanced parentheses. Angle brackets around a
+  target (=[text](<https://example.com>)=) are dropped. A link title
   (=[text](https://example.com "title")=) is dropped, and so is the alt
   text of an image.
 - Reference-style links can be written =[text][ref]=, =[ref][]=, or

@@ -302,6 +302,16 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "[see [docs](https://orgmode.org)\n")
                  "[see [[https://orgmode.org][docs]]\n")))
 
+(ert-deftest orgify-links-angle-bracket-targets ()
+  (should (equal (orgify-test--convert
+                  (concat "[g](<https://x.y>) [n](<../notes.md>) [a](<#top>) "
+                          "![i](<img/a.png>) ![j](<https://x.y/a.png> \"t\")\n"))
+                 (concat "[[https://x.y][g]] [[file:../notes.md][n]] [[#top][a]] "
+                         "[[file:img/a.png]] [[https://x.y/a.png]]\n")))
+  ;; A lone bracket is part of the target, as before.
+  (should (equal (orgify-test--convert "[a](<b) [c](d>)\n")
+                 "[[file:<b][a]] [[file:d>][c]]\n")))
+
 (ert-deftest orgify-links-images ()
   (should (equal (orgify-test--convert "![diagram](img/flow.png)\n")
                  "[[file:img/flow.png]]\n")))

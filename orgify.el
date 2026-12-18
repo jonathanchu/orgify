@@ -529,7 +529,12 @@ they are already valid Org bold."
   "Return Markdown link TARGET as an Org link target.
 A target with no URL scheme is a path, which Org only treats as a
 file, and only displays as an image, with a \"file:\" prefix.  Without
-it Org searches the current buffer for the path as text."
+it Org searches the current buffer for the path as text.
+
+Markdown allows angle brackets around a target, as in \"(<url>)\".
+They are not part of it and are dropped."
+  (when (and (string-prefix-p "<" target) (string-suffix-p ">" target))
+    (setq target (substring target 1 -1)))
   (if (string-match-p "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|#\\)" target)
       target
     (concat "file:" target)))
