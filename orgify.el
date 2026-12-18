@@ -56,6 +56,7 @@
 (defcustom orgify-rules
   '(orgify-fenced-code
     orgify-headings
+    orgify-checkboxes
     orgify-bold
     orgify-strikethrough
     orgify-links
@@ -300,6 +301,25 @@ code any more, and other rules could change it."
             (unless converted
               (delete-region beg end)
               (insert original)))))))))
+
+(defun orgify--literal-line-p ()
+  "Return non-nil if the line at point is literal text.
+Rules that convert whole lines use this in place of
+`orgify--protected-p', which also looks at markup inside the line."
+  (orgify--inside-p orgify--literal-elements))
+
+(defun orgify-checkboxes ()
+  "Convert Markdown task checkboxes to Org checkboxes.
+In a list item, \"[x]\" becomes \"[X]\" and \"[]\" becomes \"[ ]\": Org
+only reads those two forms, and \"[-]\", as checkboxes."
+  (orgify--replace-all
+   (concat "^\\(\\(?:[ \t]*\\(?:[-+]\\|[0-9]+[.)]\\)\\|[ \t]+\\*\\)[ \t]+\\)"
+           "\\[\\(x?\\)\\]\\([ \t]\\|$\\)")
+   (lambda ()
+     (concat (match-string 1)
+             (if (string-empty-p (match-string 2)) "[ ]" "[X]")
+             (match-string 3)))
+   #'orgify--literal-line-p))
 
 (defun orgify-bold ()
   "Convert Markdown bold to Org bold.

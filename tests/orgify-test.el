@@ -163,6 +163,23 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
                  "~a `b~ and ~c~ here\n")))
 
+(ert-deftest orgify-checkboxes ()
+  (let ((result (orgify-test--convert
+                 "- [x] done\n- [] open\n  + [x] nested\n  * [x] starred\n1. [x] numbered\n2) [x]\n")))
+    (should (equal result
+                   "- [X] done\n- [ ] open\n  + [X] nested\n  * [X] starred\n1. [X] numbered\n2) [X]\n"))
+    (with-temp-buffer
+      (org-mode)
+      (insert result)
+      (goto-char (point-min))
+      (should (org-at-item-checkbox-p)))))
+
+(ert-deftest orgify-checkboxes-leave-other-text ()
+  (let ((text (concat "- [X] done\n- [ ] open\n- [-] partial\n"
+                      "* [x] a heading\nsee [x] here\n- [x]no space\n"
+                      "#+begin_example\n- [x] literal\n#+end_example\n")))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-bold ()
   (should (equal (orgify-test--convert "this is **very** important\n")
                  "this is *very* important\n")))
