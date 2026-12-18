@@ -77,6 +77,22 @@ and ends where TO ends."
                  (concat "#+begin_src python\nprint(1)\n#+end_src\n\n"
                          "#+begin_example\n```\nx\n#+end_example\n"))))
 
+(ert-deftest orgify-fenced-code-indented-in-list ()
+  (let ((result (orgify-test--convert
+                 "- step one\n  ```sh\n  # not a heading\n  make **all**\n  ```\n- step two\n")))
+    (should (equal result
+                   (concat "- step one\n  #+begin_src sh\n  # not a heading\n"
+                           "  make **all**\n  #+end_src\n- step two\n")))
+    ;; The block is still inside the first item.
+    (with-temp-buffer
+      (org-mode)
+      (insert result)
+      (search-backward "make")
+      (should (eq (org-element-type (org-element-at-point)) 'src-block))
+      (should (eq (org-element-type
+                   (org-element-property :parent (org-element-at-point)))
+                  'item)))))
+
 (ert-deftest orgify-headings-by-level ()
   (should (equal (orgify-test--convert "# One\n## Two\n### Three\n")
                  "* One\n** Two\n*** Three\n")))

@@ -132,14 +132,18 @@ point where the match begins, returns non-nil.  It defaults to
 A fence with a language becomes a source block; one without becomes
 an example block.  A fence is three or more backticks or tildes,
 closed by at least as many of the same, so a longer fence can hold a
-shorter one as text.  A fence that is never closed is left alone."
+shorter one as text.  A fence that is never closed is left alone.
+
+An indented fence, as in a list item, becomes a block with the same
+indentation, so it stays part of the item."
   (goto-char (point-min))
   (while (re-search-forward
-          "^\\(`\\{3,\\}\\|~\\{3,\\}\\)[ \t]*\\(.*?\\)[ \t]*$" nil t)
+          "^\\([ \t]*\\)\\(`\\{3,\\}\\|~\\{3,\\}\\)[ \t]*\\(.*?\\)[ \t]*$" nil t)
     (let* ((beg (match-beginning 0))
-           (fence (match-string 1))
-           (lang (match-string 2))
-           (closing (concat "^" fence (substring fence 0 1) "*[ \t]*$"))
+           (indent (match-string 1))
+           (fence (match-string 2))
+           (lang (match-string 3))
+           (closing (concat "^[ \t]*" fence (substring fence 0 1) "*[ \t]*$"))
            (end (and (not (and (string-prefix-p "`" fence)
                                (string-search "`" lang)))
                      (save-excursion
@@ -156,9 +160,10 @@ shorter one as text.  A fence that is never closed is left alone."
                       (save-excursion (goto-char end)
                                       (line-beginning-position))))))
           (delete-region beg end)
-          (insert (if (string-empty-p lang)
-                      (concat "#+begin_example\n" body "#+end_example")
-                    (concat "#+begin_src " lang "\n" body "#+end_src"))))))))
+          (insert indent
+                  (if (string-empty-p lang)
+                      (concat "#+begin_example\n" body indent "#+end_example")
+                    (concat "#+begin_src " lang "\n" body indent "#+end_src"))))))))
 
 (defconst orgify--containers
   '(quote-block center-block special-block verse-block dynamic-block
