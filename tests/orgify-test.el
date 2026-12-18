@@ -20,6 +20,19 @@
     (orgify (point-min) (point-max))
     (buffer-string)))
 
+(defun orgify-test--convert-region (text from to)
+  "Return TEXT after running `orgify' over the region FROM to TO.
+FROM and TO are strings in TEXT: the region starts where FROM starts
+and ends where TO ends."
+  (with-temp-buffer
+    (org-mode)
+    (insert text)
+    (goto-char (point-min))
+    (let ((beg (progn (search-forward from) (match-beginning 0)))
+          (end (progn (goto-char (point-min)) (search-forward to))))
+      (orgify beg end))
+    (buffer-string)))
+
 (ert-deftest orgify-refuses-non-org-buffers ()
   (with-temp-buffer
     (text-mode)
@@ -86,6 +99,16 @@
 (ert-deftest orgify-links-leave-org-links ()
   (let ((text "[[https://orgmode.org][Org]] and [[wiki note]]\n"))
     (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-region-converts-only-the-region ()
+  (should (equal (orgify-test--convert-region
+                  "# One\n**a** `b`\n# Two\n**c**\n" "**a**" "# Two")
+                 "# One\n*a* ~b~\n* Two\n**c**\n")))
+
+(ert-deftest orgify-region-starting-mid-line-is-not-a-line-start ()
+  (should (equal (orgify-test--convert-region
+                  "see issue # 5 for **why**\n" "# 5" "**why**")
+                 "see issue # 5 for *why*\n")))
 
 (ert-deftest orgify-reports-no-changes ()
   (let ((messages nil))

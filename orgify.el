@@ -71,20 +71,31 @@ That is a source, example, or export block, or inline code."
       (memq (org-element-type (org-element-context))
             '(code verbatim inline-src-block))))
 
+(defun orgify--bol-p ()
+  "Return non-nil if point starts a line, ignoring narrowing.
+When a region is converted the buffer is narrowed to it, so a region
+that starts in the middle of a line looks like it starts one."
+  (save-restriction
+    (widen)
+    (bolp)))
+
 (defun orgify--replace-all (regexp replacement)
   "Replace each unprotected match of REGEXP with REPLACEMENT.
 REPLACEMENT is a string for `replace-match' or a function of no
-arguments returning one, called with the match data set."
-  (goto-char (point-min))
-  (while (re-search-forward regexp nil t)
-    (unless (save-match-data
-              (save-excursion
-                (goto-char (match-beginning 0))
-                (orgify--protected-p)))
-      (replace-match (if (functionp replacement)
-                         (funcall replacement)
-                       replacement)
-                     t))))
+arguments returning one, called with the match data set.  If REGEXP
+starts with \"^\", it only matches where a line really starts."
+  (let ((anchored (string-prefix-p "^" regexp)))
+    (goto-char (point-min))
+    (while (re-search-forward regexp nil t)
+      (unless (save-match-data
+                (save-excursion
+                  (goto-char (match-beginning 0))
+                  (or (and anchored (not (orgify--bol-p)))
+                      (orgify--protected-p))))
+        (replace-match (if (functionp replacement)
+                           (funcall replacement)
+                         replacement)
+                       t)))))
 
 ;;;; Rules
 
