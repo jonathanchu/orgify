@@ -44,6 +44,10 @@
 (ert-deftest orgify-headings-drop-closing-hashes ()
   (should (equal (orgify-test--convert "## Title ##\n") "** Title\n")))
 
+(ert-deftest orgify-headings-keep-hash-in-title ()
+  (should (equal (orgify-test--convert "# Use C#\n## F# and C# ##\n")
+                 "* Use C#\n** F# and C#\n")))
+
 (ert-deftest orgify-headings-leave-tags-and-keywords ()
   (let ((text "#+title: Note\n#tag\n"))
     (should (equal (orgify-test--convert text) text))))

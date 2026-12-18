@@ -104,10 +104,11 @@ an example block."
 (defun orgify-headings ()
   "Convert Markdown ATX headings to Org headings.
 \"## Title\" becomes \"** Title\".  The space after the hashes is
-required, so #tags and #+keywords are left alone.  Note that a single
+required, so #tags and #+keywords are left alone.  Closing hashes are
+dropped, but only after a space: \"# C#\" keeps its title.  Note that a single
 \"# \" line is an Org comment; this rule treats it as a heading."
   (orgify--replace-all
-   "^\\(#\\{1,6\\}\\)[ \t]+\\(.*?\\)[ \t]*#*[ \t]*$"
+   "^\\(#\\{1,6\\}\\)[ \t]+\\(.*?\\)\\(?:[ \t]+#+\\)?[ \t]*$"
    (lambda ()
      (concat (make-string (length (match-string 1)) ?*)
              " " (match-string 2)))))
