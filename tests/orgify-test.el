@@ -312,6 +312,25 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "[a](<b) [c](d>)\n")
                  "[[file:<b][a]] [[file:d>][c]]\n")))
 
+(ert-deftest orgify-links-www-targets-are-web-links ()
+  (should (equal (orgify-test--convert
+                  (concat "[w](www.example.com) [p](WWW.example.com/a/b.html?q=1) "
+                          "[b](<www.example.com>) ![i](www.example.com/a.png)\n"))
+                 (concat "[[https://www.example.com][w]] "
+                         "[[https://WWW.example.com/a/b.html?q=1][p]] "
+                         "[[https://www.example.com][b]] "
+                         "[[https://www.example.com/a.png]]\n")))
+  (should (equal (orgify-test--convert "[r][1]\n\n[1]: www.example.com\n")
+                 "[[https://www.example.com][r]]\n")))
+
+(ert-deftest orgify-links-paths-that-look-like-www-stay-file-links ()
+  (should (equal (orgify-test--convert
+                  (concat "[a](www.md) [b](www/index.html) [c](wwwroot/a.b.c) "
+                          "[d](docs/www.example.com) [e](./www.example.com)\n"))
+                 (concat "[[file:www.md][a]] [[file:www/index.html][b]] "
+                         "[[file:wwwroot/a.b.c][c]] [[file:docs/www.example.com][d]] "
+                         "[[file:./www.example.com][e]]\n"))))
+
 (ert-deftest orgify-links-images ()
   (should (equal (orgify-test--convert "![diagram](img/flow.png)\n")
                  "[[file:img/flow.png]]\n")))

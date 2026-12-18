@@ -217,8 +217,10 @@ Links:
 
 - A target with no scheme is a path and gets a =file:= prefix, so Org
   opens the file or shows the image: =[notes](notes.md)= becomes
-  =[[file:notes.md][notes]]=. That includes =www.example.com=, so write
-  the =https://=. =#anchor= and =mailto:= targets are kept as they are.
+  =[[file:notes.md][notes]]=. A target like =www.example.com= is taken
+  for a web address and gets =https://=; write =http://= yourself if
+  that is what you mean. =#anchor= and =mailto:= targets are kept as
+  they are.
 - A URL may contain balanced parentheses. Angle brackets around a
   target (=[text](<https://example.com>)=) are dropped. A link title
   (=[text](https://example.com "title")=) is dropped, and so is the alt

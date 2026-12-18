@@ -532,12 +532,20 @@ file, and only displays as an image, with a \"file:\" prefix.  Without
 it Org searches the current buffer for the path as text.
 
 Markdown allows angle brackets around a target, as in \"(<url>)\".
-They are not part of it and are dropped."
+They are not part of it and are dropped.
+
+A target like \"www.example.com\" is meant as a web address, not a
+file, so it gets \"https://\"."
   (when (and (string-prefix-p "<" target) (string-suffix-p ">" target))
     (setq target (substring target 1 -1)))
-  (if (string-match-p "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|#\\)" target)
-      target
-    (concat "file:" target)))
+  (cond
+   ((string-match-p "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|#\\)" target)
+    target)
+   ;; "www." and at least two more labels: "www.md" is a file.
+   ((let ((case-fold-search t))
+      (string-match-p "\\`www\\.[^./]+\\.[^./]" target))
+    (concat "https://" target))
+   (t (concat "file:" target))))
 
 (defun orgify-links ()
   "Convert Markdown links and images to Org links.
