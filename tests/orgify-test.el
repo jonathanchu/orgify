@@ -236,6 +236,11 @@ and ends where TO ends."
                   "src_sh{echo **a** `b`} and =**a** `b`=\n"))
     (should (equal (orgify-test--convert text) text))))
 
+(ert-deftest orgify-leaves-backslash-escapes-alone ()
+  (let ((text "\\**not bold** \\`not code\\` \\[not a link](https://a.b)\n"))
+    (should (equal (orgify-test--convert text) text)))
+  (should (equal (orgify-test--convert "`a\\` is code\n") "~a\\~ is code\n")))
+
 (ert-deftest orgify-reports-no-changes ()
   (let ((messages nil))
     (cl-letf (((symbol-function 'message)

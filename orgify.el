@@ -99,7 +99,10 @@ same length on the same line, so a longer run can hold backticks."
       (let ((beg (match-beginning 0))
             (code-beg (point))
             (eol (line-end-position)))
-        (while (and (not span) (re-search-forward "`+" eol t))
+        ;; A backslash-escaped backtick does not open a span.
+        (while (and (not span)
+                    (not (eq (char-before beg) ?\\))
+                    (re-search-forward "`+" eol t))
           (when (= (- (point) (match-beginning 0)) (- code-beg beg))
             (setq span (list beg code-beg (match-beginning 0) (point)))))
         (unless span
@@ -122,8 +125,10 @@ same length on the same line, so a longer run can hold backticks."
   "Return non-nil if point is inside text that is literal.
 That is an element in `orgify--literal-elements', such as a source
 block, an object in `orgify--literal-objects', such as inline code,
-or a Markdown code span that `orgify-inline-code' has yet to convert."
-  (or (orgify--inside-p orgify--literal-elements)
+or a Markdown code span that `orgify-inline-code' has yet to convert.
+Text after a backslash also counts: in Markdown that escapes markup."
+  (or (eq (char-before) ?\\)
+      (orgify--inside-p orgify--literal-elements)
       (memq (org-element-type (org-element-context))
             orgify--literal-objects)
       (orgify--in-code-span-p)))
