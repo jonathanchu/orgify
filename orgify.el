@@ -130,15 +130,31 @@ point where the match begins, returns non-nil.  It defaults to
 (defun orgify-fenced-code ()
   "Convert Markdown fenced code to Org blocks.
 A fence with a language becomes a source block; one without becomes
-an example block."
-  (orgify--replace-all
-   "^```[ \t]*\\([^`\n]*?\\)[ \t]*\n\\(\\(?:.*\n\\)*?\\)```[ \t]*$"
-   (lambda ()
-     (let ((lang (match-string 1))
-           (body (org-escape-code-in-string (match-string 2))))
-       (if (string-empty-p lang)
-           (concat "#+begin_example\n" body "#+end_example")
-         (concat "#+begin_src " lang "\n" body "#+end_src"))))))
+an example block.  A fence is three or more backticks, closed by at
+least as many, so a longer fence can hold a shorter one as text.  A
+fence that is never closed is left alone."
+  (goto-char (point-min))
+  (while (re-search-forward "^\\(`\\{3,\\}\\)[ \t]*\\([^`\n]*?\\)[ \t]*$" nil t)
+    (let* ((beg (match-beginning 0))
+           (lang (match-string 2))
+           (closing (concat "^" (match-string 1) "`*[ \t]*$"))
+           (end (and (save-excursion
+                       (goto-char beg)
+                       (and (orgify--bol-p)
+                            (not (orgify--inside-p orgify--literal-elements))))
+                     (save-excursion
+                       (and (zerop (forward-line 1))
+                            (re-search-forward closing nil t))))))
+      (when end
+        (let ((body (org-escape-code-in-string
+                     (buffer-substring-no-properties
+                      (1+ (point))
+                      (save-excursion (goto-char end)
+                                      (line-beginning-position))))))
+          (delete-region beg end)
+          (insert (if (string-empty-p lang)
+                      (concat "#+begin_example\n" body "#+end_example")
+                    (concat "#+begin_src " lang "\n" body "#+end_src"))))))))
 
 (defconst orgify--containers
   '(quote-block center-block special-block verse-block dynamic-block

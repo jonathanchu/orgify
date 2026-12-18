@@ -50,6 +50,27 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "```sh\n* not a heading\n```\n")
                  "#+begin_src sh\n,* not a heading\n#+end_src\n")))
 
+(ert-deftest orgify-fenced-code-longer-fence-holds-shorter ()
+  (should (equal (orgify-test--convert
+                  "````md\n```sh\nls\n```\n````\n\n```\nx\n`````\n")
+                 (concat "#+begin_src md\n```sh\nls\n```\n#+end_src\n\n"
+                         "#+begin_example\nx\n#+end_example\n"))))
+
+(ert-deftest orgify-fenced-code-unclosed-is-left-alone ()
+  (let ((text "```sh\nls\n"))
+    (should (equal (orgify-test--convert text) text))))
+
+(ert-deftest orgify-fenced-code-empty ()
+  (should (equal (orgify-test--convert "```\n```")
+                 "#+begin_example\n#+end_example")))
+
+(ert-deftest orgify-fenced-code-after-fence-in-example-block ()
+  (should (equal (orgify-test--convert
+                  "#+begin_example\n```\n#+end_example\n\n```sh\nls\n```\n\n```\nx\n```\n")
+                 (concat "#+begin_example\n```\n#+end_example\n\n"
+                         "#+begin_src sh\nls\n#+end_src\n\n"
+                         "#+begin_example\nx\n#+end_example\n"))))
+
 (ert-deftest orgify-headings-by-level ()
   (should (equal (orgify-test--convert "# One\n## Two\n### Three\n")
                  "* One\n** Two\n*** Three\n")))
