@@ -125,6 +125,56 @@ function of no arguments that edits the (narrowed) buffer and add it to
 the list, before =orgify-inline-code=: the other rules leave Markdown
 code spans alone, and that rule converts them last.
 
+** Example
+
+This note:
+
+#+begin_example
+# Release notes
+
+Ship **today**, not ~~tomorrow~~. See [the plan](https://example.com/plan)
+and run `make check` first.
+
+- [x] tag the release
+- [] update the site
+
+> Done is better
+> than perfect.
+
+| Step | Owner |
+| --- | --- |
+| build | Ana |
+
+```sh
+make release
+```
+#+end_example
+
+becomes:
+
+#+begin_example
+,* Release notes
+
+Ship *today*, not +tomorrow+. See [[https://example.com/plan][the plan]]
+and run ~make check~ first.
+
+- [X] tag the release
+- [ ] update the site
+
+,#+begin_quote
+Done is better
+than perfect.
+,#+end_quote
+
+| Step  | Owner |
+|-------+-------|
+| build | Ana   |
+
+,#+begin_src sh
+make release
+,#+end_src
+#+end_example
+
 ** Details
 
 Code:
