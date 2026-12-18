@@ -58,14 +58,24 @@ through Ollama.
 
 Run =M-x orgify= in an Org buffer. With an active region it converts the
 region, otherwise the whole buffer. The whole conversion undoes in one
-step.
+step, and running it again changes nothing more. When there is nothing
+to convert it says =Orgify: no changes=. In a buffer that is not in Org
+mode it refuses to run.
 
-Text inside source, example, export, and comment blocks, and inside
-inline code, link targets, LaTeX fragments, and property drawers, is
-never touched.
+=orgify= is local and rule-based: it needs no other package, loads no
+gptel, and sends nothing anywhere. Only =orgify-llm= talks to a model.
 
-With a region, only the region changes. A rule that works on whole
-lines skips a line the region covers only part of.
+With a region, only the region changes. Rules that convert whole lines
+(headings, horizontal rules, quotes, fences, table separators) skip a
+line that the region covers only part of. A checkbox is converted when
+the region includes the start of its line. Reference-style links only
+use definitions that are inside the region.
+
+Literal text is never touched: source, example, export, and comment
+blocks, fixed-width lines (those starting with a colon), keyword lines
+such as =#+title:=, property drawers, inline code, link targets, LaTeX
+fragments, and macros. Text that is already Org is left alone too, with
+one exception: see /Comments that look like headings/ below.
 
 * Restructuring with a language model
 
