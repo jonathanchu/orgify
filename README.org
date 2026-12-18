@@ -204,24 +204,32 @@ with equals signs still are.
 
 ** What is not converted
 
-Some Markdown has no safe Org equivalent, or already means something
-else in Org:
+Some Markdown already means something else in Org, or has no safe Org
+equivalent. =orgify= leaves all of this as it is:
 
-- =*italic*= and =_italic_= are valid Org (bold and underline), and
-  =__bold__= reads as underline, so they are left alone.
-- =* item= at the start of a line is an Org heading. Indented =*=
-  bullets, =-=, =+=, =1.= and =1)= items, and nested lists already work
-  in Org.
-- =* * *= and =- - -= are an Org heading and a list item, not rules.
-- Text underlined with hyphens (a level 2 heading in Markdown) is a
-  paragraph followed by a rule in Org. The hyphens become a rule.
-- Code indented by four spaces looks like any indented text.
-- =<https://example.com>= and bare URLs are already links in Org.
-- Backslash escapes (=\*=) are kept, backslash included: Org has no
-  escape syntax, and without the backslash the text could turn into
-  markup. Markup after a backslash is not converted.
+- Italics. Markdown =*italic*= and =_italic_= are left alone, and so
+  read as bold and underline in Org. They cannot be told apart from Org
+  markup that was meant that way. =__bold__= is left alone too and
+  reads as underline. Org italic is =/italic/=; change these by hand.
+  Only =***both***= is unambiguous and converted.
+- =* item= at the start of a line, which is an Org heading. Write =-=
+  for a top-level bullet. Indented =*= bullets, =-=, =+=, =1.= and =1)=
+  items, and nested lists already work in Org.
+- Rules written with spaces: =* * *= is an Org heading, =- - -= a list
+  item, and =_ _ _= is not converted either.
+- Headings underlined with hyphens (level 2 in Markdown). Three or
+  four hyphens become a rule like any other =---=, and five or more
+  already are one, so the result is a paragraph followed by a rule.
+- Code indented by four spaces. It looks like any indented text, so it
+  is not made a block, and markup inside it is converted like other
+  text. Fence code you want protected.
+- =<https://example.com>= and bare URLs, which are already links in
+  Org.
+- Backslash escapes (=\*=). The backslash is kept, since Org has no
+  escape syntax and without it the text could turn into markup, and
+  markup right after a backslash is not converted.
 - Tables written without leading pipes.
-- Keyword lines such as =#+title:= are never changed.
+- Footnotes (=[^1]=) and inline HTML.
 
 * Running tests
 
