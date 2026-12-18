@@ -46,6 +46,7 @@
 (require 'org)
 (require 'org-element)
 (require 'diff)
+(require 'subr-x)
 
 (defgroup orgify nil
   "Turn loosely typed notes into proper Org."
@@ -206,15 +207,44 @@ heading, except inside a block or drawer."
              " " (match-string 2)))
    #'orgify--heading-forbidden-p))
 
+(defun orgify--next-code-span (&optional bound)
+  "Move past the next Markdown code span, searching up to BOUND.
+Return a list (BEG CODE-BEG CODE-END END) of the positions around the
+span and around the code in it, or nil if there are no more spans.  A
+span is opened by a run of backticks and closed by the next run of the
+same length on the same line, so a longer run can hold backticks."
+  (let ((span nil))
+    (while (and (not span) (re-search-forward "`+" bound t))
+      (let ((beg (match-beginning 0))
+            (code-beg (point))
+            (eol (line-end-position)))
+        (while (and (not span) (re-search-forward "`+" eol t))
+          (when (= (- (point) (match-beginning 0)) (- code-beg beg))
+            (setq span (list beg code-beg (match-beginning 0) (point)))))
+        (unless span
+          (goto-char code-beg))))
+    span))
+
 (defun orgify-inline-code ()
   "Convert Markdown inline code to Org code.
-\"`x`\" becomes \"~x~\", or \"=x=\" when the code contains a tilde."
-  (orgify--replace-all
-   "`\\([^`\n]+\\)`"
-   (lambda ()
-     (let* ((code (match-string 1))
-            (marker (if (string-search "~" code) "=" "~")))
-       (concat marker code marker)))))
+\"`x`\" becomes \"~x~\", or \"=x=\" when the code contains a tilde.  A
+span opened by several backticks, which can hold backticks, converts
+the same way.  Spaces padding the code are dropped, since Org code
+cannot start or end with one."
+  (let ((span nil))
+    (while (setq span (orgify--next-code-span))
+      (pcase-let* ((`(,beg ,code-beg ,code-end ,end) span)
+                   (code (string-trim (buffer-substring-no-properties
+                                       code-beg code-end))))
+        (cond
+         ((save-excursion (goto-char beg) (orgify--protected-p))
+          ;; Not a span, but text in an Org literal that happens to
+          ;; hold backticks: one of them may still open a real span.
+          (goto-char (1+ beg)))
+         ((not (string-empty-p code))
+          (let ((marker (if (string-search "~" code) "=" "~")))
+            (delete-region beg end)
+            (insert marker code marker))))))))
 
 (defun orgify-bold ()
   "Convert Markdown bold to Org bold.

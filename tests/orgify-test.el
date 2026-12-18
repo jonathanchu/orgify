@@ -132,6 +132,15 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "see `~/notes`\n")
                  "see =~/notes=\n")))
 
+(ert-deftest orgify-inline-code-several-backticks ()
+  (should (equal (orgify-test--convert
+                  "use ``a`b`` and `` `x` `` and ` pad `, not ` ` or `this\n")
+                 "use ~a`b~ and ~`x`~ and ~pad~, not ` ` or `this\n")))
+
+(ert-deftest orgify-inline-code-three-backticks-on-one-line ()
+  (should (equal (orgify-test--convert "```not a fence```\n```\nx\n```\n")
+                 "~not a fence~\n#+begin_example\nx\n#+end_example\n")))
+
 (ert-deftest orgify-inline-code-after-protected-backtick ()
   (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
                  "~a `b~ and ~c~ here\n")))
