@@ -55,6 +55,7 @@
 
 (defcustom orgify-rules
   '(orgify-fenced-code
+    orgify-blockquotes
     orgify-headings
     orgify-setext-headings
     orgify-horizontal-rules
@@ -211,6 +212,62 @@ indentation, so it stays part of the item."
                   (if (string-empty-p lang)
                       (concat "#+begin_example\n" body indent "#+end_example")
                     (concat "#+begin_src " lang "\n" body indent "#+end_src"))))))))
+
+(defun orgify--quote-body (lines)
+  "Return LINES, the lines of a Markdown block quote, as Org text.
+LINES is a list of strings without the \">\" that marked them.  Return
+nil if a line would be read as a heading or a comment, neither of
+which can be the text of a quote block."
+  (with-temp-buffer
+    (delay-mode-hooks (org-mode))
+    (dolist (line lines)
+      (insert line "\n"))
+    (orgify-fenced-code)
+    ;; Org quote blocks do not nest, so a quote in the quote joins it.
+    (orgify--replace-all "^\\(?:>[ \t]?\\)+" "" #'orgify--literal-line-p)
+    ;; After \">\", \"* \" can only be a Markdown bullet.
+    (orgify--replace-all "^\\*\\([ \t]\\)" "-\\1" #'orgify--literal-line-p)
+    (goto-char (point-min))
+    (let ((ok t))
+      (while (and ok (re-search-forward "^\\(?:\\*+\\|#\\)\\(?:[ \t]\\|$\\)" nil t))
+        (setq ok (save-excursion
+                   (beginning-of-line)
+                   (orgify--inside-p
+                    (remq 'comment orgify--literal-elements)))))
+      (and ok (buffer-string)))))
+
+(defun orgify-blockquotes ()
+  "Convert Markdown block quotes to Org quote blocks.
+Consecutive lines starting with \">\" become one quote block, indented
+like the first of them, so a quote in a list item stays in the item.
+In the quote, fenced code is converted, a quote within the quote is
+merged into it, since Org quote blocks do not nest, and a \"* \" bullet
+becomes \"- \".
+
+A quote with a line that would be an Org heading or comment inside the
+block, such as \"> # Title\", is left alone."
+  (goto-char (point-min))
+  (while (re-search-forward "^\\([ \t]*\\)>" nil t)
+    (let* ((indent (match-string 1))
+           (marker (concat (regexp-quote indent) ">[ \t]?"))
+           (beg (match-beginning 0))
+           (lines nil))
+      (goto-char beg)
+      (if (or (not (orgify--bol-p))
+              (orgify--inside-p (cons 'quote-block orgify--literal-elements)))
+          (forward-line 1)
+        (while (and (not (eobp)) (looking-at marker))
+          (push (buffer-substring-no-properties (match-end 0)
+                                                (line-end-position))
+                lines)
+          (forward-line 1))
+        (let ((body (orgify--quote-body (nreverse lines)))
+              (newline (if (bolp) "\n" "")))
+          (when body
+            (delete-region beg (point))
+            (insert indent "#+begin_quote\n"
+                    (replace-regexp-in-string "^." (concat indent "\\&") body)
+                    indent "#+end_quote" newline)))))))
 
 (defconst orgify--containers
   '(quote-block center-block special-block verse-block dynamic-block

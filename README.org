@@ -94,6 +94,7 @@ Rules run in the order listed in =orgify-rules=:
 | Rule                 | Before          | After                   |
 |----------------------+-----------------+-------------------------|
 | =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
+| =orgify-blockquotes= | => quoted= lines | =#+begin_quote= block  |
 | =orgify-headings=    | =## Title=      | =** Title=              |
 | =orgify-setext-headings= | =Title= over ==== | =* Title=       |
 | =orgify-horizontal-rules= | =---=, =***=, =___= | =-----=        |

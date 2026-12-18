@@ -93,6 +93,36 @@ and ends where TO ends."
                    (org-element-property :parent (org-element-at-point)))
                   'item)))))
 
+(ert-deftest orgify-blockquotes ()
+  (should (equal (orgify-test--convert "> a quote\n> on **two** lines\n\ntext\n")
+                 "#+begin_quote\na quote\non *two* lines\n#+end_quote\n\ntext\n")))
+
+(ert-deftest orgify-blockquotes-nested-bullets-and-no-final-newline ()
+  (should (equal (orgify-test--convert "> outer\n>> inner\n> * item\n>\n>last")
+                 "#+begin_quote\nouter\ninner\n- item\n\nlast\n#+end_quote")))
+
+(ert-deftest orgify-blockquotes-in-list-item ()
+  (let ((result (orgify-test--convert "- item\n  > quoted\n  > more\n- next\n")))
+    (should (equal result
+                   "- item\n  #+begin_quote\n  quoted\n  more\n  #+end_quote\n- next\n"))
+    (with-temp-buffer
+      (org-mode)
+      (insert result)
+      (search-backward "more")
+      (should (orgify--inside-p '(item))))))
+
+(ert-deftest orgify-blockquotes-with-fenced-code ()
+  (should (equal (orgify-test--convert
+                  "> run:\n> ```sh\n> > prompt\n> # comment\n> * star\n> ```\n")
+                 (concat "#+begin_quote\nrun:\n#+begin_src sh\n> prompt\n# comment\n"
+                         ",* star\n#+end_src\n#+end_quote\n"))))
+
+(ert-deftest orgify-blockquotes-leave-other-text ()
+  (let ((text (concat "> # Title\n> text\n\na > b\n"
+                      "#+begin_quote\n> already quoted\n#+end_quote\n"
+                      "#+begin_example\n> literal\n#+end_example\n")))
+    (should (equal (orgify-test--convert text) text))))
+
 (ert-deftest orgify-headings-by-level ()
   (should (equal (orgify-test--convert "# One\n## Two\n### Three\n")
                  "* One\n** Two\n*** Three\n")))
