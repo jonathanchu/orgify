@@ -125,29 +125,57 @@ function of no arguments that edits the (narrowed) buffer and add it to
 the list, before =orgify-inline-code=: the other rules leave Markdown
 code spans alone, and that rule converts them last.
 
-Running =orgify= again changes nothing more, and text that is already
-Org is left as it is, with one exception: a line that starts with =#=
-and a space is an Org comment, but Markdown readers mean it as a
-heading, so =orgify-headings= converts it. Comments that set file-local
-variables (a =-*- mode: org -*-= line or a =Local Variables= list) and
-comments inside blocks and drawers are kept.
+** Details
 
-Some details:
+Code:
 
-- A fence without a language becomes an example block. An indented
-  fence, as in a list item, becomes a block at the same indentation. A
-  fence that is never closed is left alone, and so is everything after
-  it.
-- A quote within a quote is merged into one block, because Org quote
-  blocks do not nest.
-- Links to paths get a =file:= prefix, so Org opens the file or shows
-  the image. A link title (=[text](url "title")=) is dropped.
-- A reference definition (=[ref]: url=) is deleted once a link has
-  used it. One that nothing refers to is kept.
-- Column alignment in a Markdown table (=:---:=) is dropped.
+- A fence is three or more backticks or tildes, closed by at least as
+  many of the same, so a four-backtick fence can hold a three-backtick
+  one as text. A fence without a language becomes an example block.
+- An indented fence, as in a list item, becomes a block at the same
+  indentation, so it stays part of the item.
+- A fence that is never closed is left alone, and so is everything
+  after it.
+- A code span opened by two or more backticks, which can hold a
+  backtick, converts like a single-backtick one. Spaces padding the
+  code are dropped. Code that contains a tilde becomes ~=code=~.
 - A code span is only converted where Org will read the result as
-  code, which needs whitespace or punctuation around it. In =`x`s= or
-  =`a`/`b`= the backticks stay.
+  code, which needs whitespace or certain punctuation around it. A
+  span glued to other text, as in =`x`s= or =`a`/`b`=, stays as
+  backticks. Nothing inside a span is converted either way.
+
+Headings and structure:
+
+- One to six hashes followed by a space make a heading; =#tag= and
+  seven hashes do not. Closing hashes (=## Title ##=) are dropped.
+- An underline of three or more equals signs makes the line above it a
+  level 1 heading.
+- Headings are only made at the top level, not inside a block, drawer,
+  or list item.
+- Consecutive =>= lines become one quote block, indented like the
+  lines were. A quote within a quote is merged into the one block,
+  because Org quote blocks do not nest. In a quote, fenced code is
+  converted and a =*= bullet becomes =-=. A quote containing a heading
+  line (=> # Title=) is left alone.
+- =- [x]= and =- []= are converted in =-=, =+=, numbered, and indented
+  =*= items. =[X]=, =[ ]=, and =[-]= are already Org.
+- A table separator is only converted as the second row of a table.
+  Column alignment (=:---:=) is dropped. =|---|---|= is already an Org
+  rule, so such a table is not touched or realigned.
+
+Links:
+
+- A target with no scheme is a path and gets a =file:= prefix, so Org
+  opens the file or shows the image: =[notes](notes.md)= becomes
+  =[[file:notes.md][notes]]=. That includes =www.example.com=, so write
+  the =https://=. =#anchor= and =mailto:= targets are kept as they are.
+- A URL may contain balanced parentheses. A link title
+  (=[text](https://example.com "title")=) is dropped, and so is the alt
+  text of an image.
+- Reference-style links can be written =[text][ref]=, =[ref][]=, or
+  =[ref]=, and =![alt][ref]= for an image. Labels ignore case. The
+  definition line is deleted once a link has used it; one that nothing
+  refers to is kept.
 
 ** What is not converted
 
