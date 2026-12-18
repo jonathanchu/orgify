@@ -377,6 +377,138 @@ and ends where TO ends."
                   ("```\nls\n```sh\n" "```" "ls\n```")))
     (should (equal (apply #'orgify-test--convert-region case) (car case)))))
 
+(defconst orgify-test--markdown "\
+# -*- mode: org -*-
+#+title: Notes on `things`
+
+# Project notes #
+
+Intro with **bold**, ***both***, ~~gone~~, `code`, ``a`b``, `x`s and `a`/`b`.
+A [link](https://example.com/a_(b) \"t\"), ![img](pics/a.png), <https://auto.link>,
+bare https://example.com/**x** and [ref][1], [Docs], \\*escaped\\* \\`no\\`.
+
+Setext title
+============
+
+## Tasks ##
+
+- [x] done `thing`
+- [ ] open
+  * [x] nested **bold**
+    ```sh
+    # comment in code
+    echo **not bold** > out
+    ```
+1. [] first
+2) second
+
+> quoted **text**
+> > nested
+> * bullet
+> ```
+> > code # here
+> ```
+
+***
+
+| Name | Qty |
+| :--- | ---: |
+| `a` | 2 |
+
+~~~python
+# not a heading
+print(\"**x**\")
+~~~
+
+#+begin_src sh
+# keep **this** `as is`
+#+end_src
+
+[1]: https://example.com/ref
+[docs]: ./docs/index.md
+[unused]: https://unused.example
+
+Unclosed:
+```
+# still **code** `here`
+"
+  "Notes using every Markdown habit the rules know.")
+
+(defconst orgify-test--org "\
+#+title: Notes
+#+startup: indent
+
+* TODO Heading one                                                      :tag:
+SCHEDULED: <2026-01-01 Thu>
+:PROPERTIES:
+:CUSTOM_ID: one
+:END:
+Some *bold*, /italic/, _underline_, +strike+, ~code~ and =verbatim=.
+A [[https://orgmode.org][link]], <https://x.y>, https://bare.example and [fn:1].
+Text
+-----
+** Lists
+- [X] done
+- [ ] open
+  1. nested
+  2. [@5] counter
++ term :: description
+  * star bullet
+
+| a | b |
+|---+---|
+| 1 | 2 |
+#+tblfm: $2=$1*2
+
+#+begin_quote
+quoted, 2 > 1
+#+end_quote
+
+#+begin_src python
+# comment **x** `y`
+#+end_src
+
+: fixed width `x`
+
+\\[ a**b**c \\] and $x_1$, [2026-01-01 Thu], <<target>>, {{{macro(a)}}}
+and src_sh{echo `x`}.
+
+[fn:1] A footnote.
+"
+  "Text that is Org already, which no rule should change.")
+
+(ert-deftest orgify-is-idempotent ()
+  (let ((once (orgify-test--convert orgify-test--markdown)))
+    (should-not (equal once orgify-test--markdown))
+    (should (equal (orgify-test--convert once) once))))
+
+(ert-deftest orgify-leaves-valid-org-alone ()
+  (should (equal (orgify-test--convert orgify-test--org) orgify-test--org)))
+
+(ert-deftest orgify-region-inside-source-block ()
+  (let ((text "#+begin_src sh\necho **x** `y`\n#+end_src\n"))
+    (should (equal (orgify-test--convert-region text "**x**" "`y`") text))))
+
+(ert-deftest orgify-undoes-in-one-step ()
+  (let ((buffer (generate-new-buffer "orgify-test")))
+    (unwind-protect
+        (with-current-buffer buffer
+          (org-mode)
+          (buffer-enable-undo)
+          (insert orgify-test--markdown)
+          (undo-boundary)
+          (orgify (point-min) (point-max))
+          (should-not (equal (buffer-string) orgify-test--markdown))
+          ;; One step: everything back to the first boundary.
+          (primitive-undo 1 (seq-drop-while #'null buffer-undo-list))
+          (should (equal (buffer-string) orgify-test--markdown)))
+      (kill-buffer buffer))))
+
+(ert-deftest orgify-runs-without-gptel ()
+  (should-not (featurep 'gptel))
+  (should (equal (orgify-test--convert "## Title\n") "** Title\n"))
+  (should-not (featurep 'gptel)))
+
 (ert-deftest orgify-reports-no-changes ()
   (let ((messages nil))
     (cl-letf (((symbol-function 'message)
