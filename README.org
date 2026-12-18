@@ -95,6 +95,7 @@ Rules run in the order listed in =orgify-rules=:
 |----------------------+-----------------+-------------------------|
 | =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
 | =orgify-headings=    | =## Title=      | =** Title=              |
+| =orgify-setext-headings= | =Title= over ==== | =* Title=       |
 | =orgify-horizontal-rules= | =---=, =***=, =___= | =-----=        |
 | =orgify-checkboxes=  | =- [x] task=    | =- [X] task=            |
 | =orgify-bold=        | =**bold**=      | =*bold*=                |

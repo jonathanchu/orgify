@@ -163,6 +163,17 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
                  "~a `b~ and ~c~ here\n")))
 
+(ert-deftest orgify-setext-headings ()
+  (should (equal (orgify-test--convert "Title\n=====\n\ntext\nSecond one  \n===\n")
+                 "* Title\n\ntext\n* Second one\n")))
+
+(ert-deftest orgify-setext-headings-leave-other-text ()
+  (let ((text (concat "- item\n===\n\n* Heading\n===\n\n===\n\n| a |\n===\n"
+                      "#+begin_quote\nTitle\n===\n#+end_quote\n")))
+    (should (equal (orgify-test--convert text) text)))
+  ;; A hyphen underline is ambiguous with an Org rule under a paragraph.
+  (should (equal (orgify-test--convert "Title\n---\n") "Title\n-----\n")))
+
 (ert-deftest orgify-horizontal-rules ()
   (let ((result (orgify-test--convert "a\n\n---\n\nb\n***\nc\n____\n  ----\n")))
     (should (equal result "a\n\n-----\n\nb\n-----\nc\n-----\n  -----\n"))

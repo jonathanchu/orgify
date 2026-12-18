@@ -56,6 +56,7 @@
 (defcustom orgify-rules
   '(orgify-fenced-code
     orgify-headings
+    orgify-setext-headings
     orgify-horizontal-rules
     orgify-checkboxes
     orgify-bold
@@ -308,6 +309,20 @@ code any more, and other rules could change it."
 Rules that convert whole lines use this in place of
 `orgify--protected-p', which also looks at markup inside the line."
   (orgify--inside-p orgify--literal-elements))
+
+(defun orgify-setext-headings ()
+  "Convert Markdown headings underlined with equals signs.
+A line of text with \"===\" under it becomes a level 1 heading.
+
+Text underlined with hyphens, a level 2 heading in Markdown, is not
+converted: with five or more hyphens it is already valid Org, a
+paragraph followed by a horizontal rule."
+  (orgify--replace-all
+   "^\\([^ \t\n].*?\\)[ \t]*\n=\\{3,\\}[ \t]*$"
+   (lambda () (concat "* " (match-string 1)))
+   (lambda ()
+     (or (not (eq (org-element-type (org-element-at-point)) 'paragraph))
+         (orgify--heading-forbidden-p)))))
 
 (defun orgify-horizontal-rules ()
   "Convert Markdown horizontal rules to Org ones.
