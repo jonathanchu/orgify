@@ -33,8 +33,10 @@
 ;; step.
 ;;
 ;; Each conversion is a rule: a function in `orgify-rules', called with
-;; the buffer narrowed to the text being converted.  Rules leave source,
-;; example, and export blocks alone.
+;; the buffer narrowed to the text being converted.  Rules leave literal
+;; text alone -- source, example, and export blocks, inline code, link
+;; targets -- along with text that is already Org, and running `orgify'
+;; a second time changes nothing more.
 ;;
 ;; Rules only fix syntax.  For notes that need structure inferred --
 ;; which lines are headings, which belong in a list -- `orgify-llm'

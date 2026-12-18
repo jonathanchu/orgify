@@ -60,8 +60,12 @@ Run =M-x orgify= in an Org buffer. With an active region it converts the
 region, otherwise the whole buffer. The whole conversion undoes in one
 step.
 
-Text inside source, example, and export blocks, and inside inline code,
-is never touched.
+Text inside source, example, export, and comment blocks, and inside
+inline code, link targets, LaTeX fragments, and property drawers, is
+never touched.
+
+With a region, only the region changes. A rule that works on whole
+lines skips a line the region covers only part of.
 
 * Restructuring with a language model
 
@@ -91,27 +95,70 @@ configured for.
 
 Rules run in the order listed in =orgify-rules=:
 
-| Rule                 | Before          | After                   |
-|----------------------+-----------------+-------------------------|
-| =orgify-fenced-code= | =```sh= fence   | =#+begin_src sh= block  |
-| =orgify-blockquotes= | => quoted= lines | =#+begin_quote= block  |
-| =orgify-headings=    | =## Title=      | =** Title=              |
-| =orgify-setext-headings= | =Title= over ==== | =* Title=       |
-| =orgify-horizontal-rules= | =---=, =***=, =___= | =-----=        |
-| =orgify-checkboxes=  | =- [x] task=    | =- [X] task=            |
-| =orgify-tables=      | table rule =\vert --- \vert --- \vert= | =\vert---+---\vert=, table aligned |
-| =orgify-bold=        | =**bold**=      | =*bold*=                |
-| =orgify-strikethrough= | =~~gone~~=    | =+gone+=                |
-| =orgify-links=       | =[text](url)=   | =[[url][text]]=         |
-| =orgify-reference-links= | =[text][ref]= with =[ref]: url= | =[[url][text]]= |
-| =orgify-inline-code= | =`code`=        | =~code~=                |
+| Rule                      | Before                            | After                            |
+|---------------------------+-----------------------------------+----------------------------------|
+| =orgify-fenced-code=      | =```sh= or =~~~sh= fence          | =#+begin_src sh= block           |
+| =orgify-blockquotes=      | lines starting with =>=           | =#+begin_quote= block            |
+| =orgify-headings=         | =## Title=                        | =** Title=                       |
+| =orgify-setext-headings=  | =Title= with ~===~ under it       | =* Title=                        |
+| =orgify-horizontal-rules= | =---=, =***=, =___=               | =-----=                          |
+| =orgify-checkboxes=       | =- [x] task=, =- [] task=         | =- [X] task=, =- [ ] task=       |
+| =orgify-tables=           | table with a =:---= separator row | Org rule row, table aligned      |
+| =orgify-bold=             | =**bold**=, =***both***=          | =*bold*=, =*/both/*=             |
+| =orgify-strikethrough=    | =~~gone~~=                        | =+gone+=                         |
+| =orgify-links=            | =[text](url)=, =![alt](path)=     | =[[url][text]]=, =[[file:path]]= |
+| =orgify-reference-links=  | =[text][ref]= with =[ref]: url=   | =[[url][text]]=                  |
+| =orgify-inline-code=      | =`code`=                          | =~code~=                         |
 
 To drop a rule, remove it from =orgify-rules=. To add one, write a
-function of no arguments that edits the (narrowed) buffer and push it
-onto the list.
+function of no arguments that edits the (narrowed) buffer and add it to
+the list, before =orgify-inline-code=: the other rules leave Markdown
+code spans alone, and that rule converts them last.
 
-A line that starts with =#= and a space is an Org comment, but Markdown
-readers mean it as a heading, so =orgify-headings= converts it.
+Running =orgify= again changes nothing more, and text that is already
+Org is left as it is, with one exception: a line that starts with =#=
+and a space is an Org comment, but Markdown readers mean it as a
+heading, so =orgify-headings= converts it. Comments that set file-local
+variables (a =-*- mode: org -*-= line or a =Local Variables= list) and
+comments inside blocks and drawers are kept.
+
+Some details:
+
+- A fence without a language becomes an example block. An indented
+  fence, as in a list item, becomes a block at the same indentation. A
+  fence that is never closed is left alone, and so is everything after
+  it.
+- A quote within a quote is merged into one block, because Org quote
+  blocks do not nest.
+- Links to paths get a =file:= prefix, so Org opens the file or shows
+  the image. A link title (=[text](url "title")=) is dropped.
+- A reference definition (=[ref]: url=) is deleted once a link has
+  used it. One that nothing refers to is kept.
+- Column alignment in a Markdown table (=:---:=) is dropped.
+- A code span is only converted where Org will read the result as
+  code, which needs whitespace or punctuation around it. In =`x`s= or
+  =`a`/`b`= the backticks stay.
+
+** What is not converted
+
+Some Markdown has no safe Org equivalent, or already means something
+else in Org:
+
+- =*italic*= and =_italic_= are valid Org (bold and underline), and
+  =__bold__= reads as underline, so they are left alone.
+- =* item= at the start of a line is an Org heading. Indented =*=
+  bullets, =-=, =+=, =1.= and =1)= items, and nested lists already work
+  in Org.
+- =* * *= and =- - -= are an Org heading and a list item, not rules.
+- Text underlined with hyphens (a level 2 heading in Markdown) is a
+  paragraph followed by a rule in Org. The hyphens become a rule.
+- Code indented by four spaces looks like any indented text.
+- =<https://example.com>= and bare URLs are already links in Org.
+- Backslash escapes (=\*=) are kept, backslash included: Org has no
+  escape syntax, and without the backslash the text could turn into
+  markup. Markup after a backslash is not converted.
+- Tables written without leading pipes.
+- Keyword lines such as =#+title:= are never changed.
 
 * Running tests
 
