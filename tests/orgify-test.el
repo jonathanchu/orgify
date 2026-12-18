@@ -77,6 +77,10 @@ and ends where TO ends."
   (should (equal (orgify-test--convert "see `~/notes`\n")
                  "see =~/notes=\n")))
 
+(ert-deftest orgify-inline-code-after-protected-backtick ()
+  (should (equal (orgify-test--convert "~a `b~ and `c` here\n")
+                 "~a `b~ and ~c~ here\n")))
+
 (ert-deftest orgify-bold ()
   (should (equal (orgify-test--convert "this is **very** important\n")
                  "this is *very* important\n")))

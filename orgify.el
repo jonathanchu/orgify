@@ -87,11 +87,15 @@ starts with \"^\", it only matches where a line really starts."
   (let ((anchored (string-prefix-p "^" regexp)))
     (goto-char (point-min))
     (while (re-search-forward regexp nil t)
-      (unless (save-match-data
-                (save-excursion
-                  (goto-char (match-beginning 0))
-                  (or (and anchored (not (orgify--bol-p)))
-                      (orgify--protected-p))))
+      (if (save-match-data
+            (save-excursion
+              (goto-char (match-beginning 0))
+              (or (and anchored (not (orgify--bol-p)))
+                  (orgify--protected-p))))
+          ;; Resume just past where the match began, not past its end:
+          ;; a match that starts in protected text can run on into
+          ;; text that is not, and hide a real match there.
+          (goto-char (1+ (match-beginning 0)))
         (replace-match (if (functionp replacement)
                            (funcall replacement)
                          replacement)
